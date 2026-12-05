@@ -68,7 +68,7 @@ Alle Schaltausgänge führen **230 V**. Arbeiten an der Netzspannung nur durch e
 In der Verteilerdose sind zwei 230-V-Signal-LEDs eingebaut: eine an **L** (Netz vorhanden) und eine am **Pumpenausgang** (A O2, Pumpe EIN). Beide funktionieren problemlos.
 
 Nicht bewährt haben sich:
-- **LED an der Impulsleitung A O1 → B SW1:** Mit angeschlossener LED hat der Eingang SW1 von Shelly B die Impulse nicht mehr erkannt. Die Impulsleitung deshalb **ohne zusätzliche Last** lassen. Die Impulse sind im Log von A und B sichtbar.
+- **LED an der Impulsleitung A O1 → B SW1:** Mit angeschlossener LED hat der Eingang SW1 von Shelly B die Impulse nicht mehr erkannt. Gemessen: Bei **ausgeschaltetem** Ausgang A O1 lagen mit LED ca. **40 V** an SW1 an. Diese Restspannung wertet der Eingang bereits als „ein“. SW1 sieht dann dauerhaft „ein“ und keine Flanken mehr, also auch keine Impulse. Die Impulsleitung deshalb **ohne zusätzliche Last** lassen. Die Impulse sind im Log von A und B sichtbar.
 - **LEDs an den Motorausgängen B O1 (AUF) / B O2 (ZU):** Beide LEDs leuchteten bei jeder Fahrrichtung. Der ESBE-Motor verbindet die Anschlüsse AUF und ZU intern über seine Wicklungen (und ggf. den Betriebskondensator); wird eine Richtung angesteuert, liegt auch am anderen Anschluss Spannung an (parasitäre Verbindung). Eine LED zeigt daher nicht die Fahrrichtung an. Fahrrichtung und Position stehen stattdessen im Log und in der Anzeige „Mischer-Position“ (number:203).
 
 ### 1-Wire
