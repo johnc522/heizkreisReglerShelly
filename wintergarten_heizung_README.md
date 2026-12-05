@@ -8,10 +8,12 @@
 | `setup_virtual.js` | Shelly A, bei Bedarf | Legt die virtuellen Komponenten und die Gruppe „Wintergarten“ an (vorhandene werden übersprungen, mehrfach ausführbar), danach löschen |
 | `kvs_produktiv.js` | Shelly A, bei Bedarf | Löscht `wg_sim`, ergänzt `wg_cfg` um die Werte aus `PROD`, danach löschen |
 
-## Autonomer Betrieb – kein Controller, kein Netzwerk nötig
+## Autonomer Betrieb – unabhängig von Controller und Netzwerk
 Die Regelung läuft vollständig auf den beiden Shellys. Es gibt **keine Zentrale** (kein Home Assistant, keine SPS, keine Cloud), und A und B sprechen **nicht über das Netzwerk**, sondern über eine direkte 230-V-Leitung (Impulse von O1 an A auf SW1 an B).
-WLAN wird nur für **Einrichtung, Bedienung und Beobachtung** gebraucht (Scripts laden, Parameter/Sollwerte ändern, Log ansehen). Fällt das WLAN aus oder gibt es keins, regelt die Anlage weiter.
-Einzige Einschränkung ohne Netzwerk: Ohne NTP haben die Shellys keine Uhrzeit (nach einem Stromausfall erst recht nicht), daher gibt es dann **keine Komfort-/Absenkzeiten** – A regelt mit dem Raum-Soll `tr_std` (16 °C) bzw. nach der fest eingestellten Betriebsart „Komfort/Absenkung dauernd“. Heizkurve, Sommer, Frostschutz, Watchdog und alle Schutzfunktionen arbeiten ohne Uhrzeit.
+
+**Ziel ist Stabilität:** Die Anlage ist nicht für einen Dauerbetrieb ohne Netzwerk gedacht, sondern soll bei Netzwerkausfall, instabilem WLAN, Router-Neustart, Ausfall eines Servers o. Ä. ungestört weiterheizen. WLAN wird für **Einrichtung, Bedienung und Beobachtung** gebraucht (Scripts laden, Sollwerte/Parameter ändern, Log ansehen), nicht für die Regelung.
+
+Uhrzeit: Die Shellys holen die Uhrzeit per NTP und behalten sie, solange sie Strom haben – ein WLAN-Ausfall allein ändert nichts. Nur wenn **zusätzlich** der Strom ausfällt, ist die Uhrzeit bis zur nächsten NTP-Synchronisation weg. Die Anlage heizt dann trotzdem weiter, nur **ohne Komfort-/Absenkzeiten**: A regelt mit dem Raum-Soll `tr_std` (16 °C) bzw. nach der Betriebsart „Komfort/Absenkung dauernd“. Heizkurve, Sommer, Frostschutz, Watchdog und alle Schutzfunktionen arbeiten ohne Uhrzeit. Sobald das Netzwerk wieder da ist, gelten die Zeiten automatisch wieder.
 
 ## Anlage
 - **Heizkreis:** Fußbodenheizung im Wintergarten, gemischt über einen Mischer mit **ESBE-Stellmotor** (3-Punkt AUF/ZU, Laufzeit ZU→AUF ca. 120 s = `lauf_s`). Versorgung aus einem Speicher mit Temperaturbegrenzer (max. ca. 40 °C Zulauf), daher `vl_max` 38 °C.

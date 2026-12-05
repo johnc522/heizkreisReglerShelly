@@ -2,12 +2,12 @@
 
 Witterungs- und raumtemperaturgeführter Heizkreisregler (Mischerkreis, Fußbodenheizung) für einen Wintergarten, gebaut auf **zwei Shelly 2PM Gen3** mit Shelly-Scripts (mJS).
 
-## Komplett autonom
+## Autonom und robust
 
 - **Kein Controller:** keine Zentrale, kein Home Assistant, keine SPS, keine Cloud. Die Regelung läuft vollständig auf den beiden Shellys.
-- **Kein Netzwerk für den Betrieb:** Die Shellys verständigen sich über eine direkte 230-V-Leitung (Ausgang O1 von A → Eingang SW1 von B), nicht über WLAN.
-- **WLAN nur für Einrichtung und Bedienung:** Scripts aufspielen, Sollwerte und Parameter ändern, Log ansehen. Fällt das Netzwerk aus oder gibt es keins, regelt die Anlage weiter.
-- Einzige Einschränkung ohne Netzwerk: keine Uhrzeit (NTP), also keine zeitgesteuerte Komfort-/Absenkphase. Es gilt dann ein fester Raum-Sollwert. Heizkurve, Sommer, Frostschutz und alle Schutzfunktionen laufen ohne Uhrzeit.
+- **Regelung ohne Netzwerk:** Die Shellys verständigen sich über eine direkte 230-V-Leitung (Ausgang O1 von A → Eingang SW1 von B), nicht über WLAN.
+- **Ziel ist Stabilität:** Netzwerkausfall, instabiles WLAN oder ein Router-Neustart beeinflussen die Heizung nicht. WLAN wird für Einrichtung, Bedienung und Beobachtung gebraucht (Scripts aufspielen, Sollwerte ändern, Log ansehen), nicht für die Regelung.
+- **Uhrzeit:** bleibt bei WLAN-Ausfall erhalten. Fällt zusätzlich der Strom aus, ist sie bis zur nächsten NTP-Synchronisation weg. Die Anlage heizt dann mit festem Raum-Sollwert weiter, nur ohne Komfort-/Absenkzeiten.
 
 ## Aufbau
 
@@ -75,6 +75,6 @@ node sim/sim.js <szenario> [stunden]
 
 Szenarien: `normal`, `sommer`, `a_tot`, `b_reboot`, `b_spaet`, `vl_defekt`, `drift_zu`, `drift_auf`, `kalt`, `endlage`, `tisch`, `stoerung`, `bk_kurve`, `bk_boden`.
 
-## Hinweis
+## Lizenz und Hinweis
 
-Privates Bastelprojekt, Nutzung auf eigene Gefahr. Arbeiten an der Netzspannung (230 V) nur durch eine Elektrofachkraft.
+[MIT-Lizenz](LICENSE). Privates Bastelprojekt, Nutzung auf eigene Gefahr. Arbeiten an der Netzspannung (230 V) nur durch eine Elektrofachkraft.
