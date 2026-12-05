@@ -1,0 +1,184 @@
+[WG-A] Pumpe EIN (Referenzfahrt)
+23:38:59
+[WG-A] Referenzfahrt: Mischer komplett ZU (155 s), danach Startmessung
+23:38:59
+[WG-A] Sende RESET (komplett zu) -> Pos ca. 0 %
+23:38:59
+[WG-A] Mischer sicher zu -> Heartbeat pausiert bis zum naechsten AUF
+23:41:55
+[WG-A] Referenz fertig, Position = 0 %
+23:42:00
+[WG-A] Startmessung ohne verwertbare RL/ZL-Werte -> Standard-Startposition 20 %
+23:42:00
+[WG-A] Fahre Mischer auf ca. 20 % (2x 10 s, 2x 2 s AUF)
+23:42:00
+[WG-A] AUF -> Heartbeat wieder aktiv
+23:42:00
+[WG-A] Sende AUF 10 s -> Pos ca. 8.3 %
+23:42:00
+[WG-A] Sende AUF 10 s -> Pos ca. 16.7 %
+23:42:22
+[WG-A] Sende AUF 2 s -> Pos ca. 18.3 %
+23:42:44
+[WG-A] Sende AUF 2 s -> Pos ca. 20 %
+23:42:53
+[WG-A] Sende ZU 10 s -> Pos ca. 11.7 %
+23:43:30
+[WG-A] Sende ZU 10 s -> Pos ca. 3.3 %
+23:44:00
+[WG-A] Status: Heizen Absenkung | VL 33.3 (Soll 20, Kurve 20) RL -- ZL -- | Aussen 0.1 Innen 14 | Raum-Soll 13 Absenkung | Pos c
+23:44:00
+a. 3.3 % | Pumpe EIN | Queue 0
+23:44:00
+[WG-A] Sende ZU 10 s -> Pos ca. 0 %
+23:44:30
+[WG-A] Sende ZU 2 s -> Pos ca. 0 %
+23:45:00
+[WG-A] Sende ZU 2 s -> Pos ca. 0 %
+23:45:30
+[WG-A] Sende ZU 2 s -> Pos ca. 0 %
+23:46:00
+[WG-A] Mischer ZU, VL 32.5 bleibt ueber Soll 20 (Ruecklauf/Zulauf zu warm)
+23:46:30
+[WG-A] Status: Heizen Absenkung | VL 28.1 (Soll 20, Kurve 20) RL -- ZL -- | Aussen 0.1 Innen 14 | Raum-Soll 13 Absenkung | Pos c
+23:49:00
+a. 0 % | Pumpe EIN | Queue 0
+23:49:00
+[WG-A] Status: Heizen Absenkung | VL 27.4 (Soll 20, Kurve 20) RL -- ZL -- | Aussen 0.1 Innen 14 | Raum-Soll 13 Absenkung | Pos c
+23:54:05
+a. 0 % | Pumpe EIN | Queue 0
+23:54:05
+[WG-A] FEHLER: Fuehler Vorlauf defekt (5 Fehler in Folge)
+23:54:34
+[WG-A] Vorlauffuehler fehlt: Mischerregelung ausgesetzt, Pumpe an, Heartbeat laeuft
+23:54:34
+[WG-A] Sende Heartbeat
+23:56:05
+[WG-A] Fuehler Vorlauf wieder OK
+23:56:34
+[WG-A] Vorlauffuehler wieder da: Mischerregelung aktiv
+23:56:34
+[WG-A] Status: Heizen Absenkung | VL 27.6 (Soll 20, Kurve 20) RL -- ZL -- | Aussen 0.1 Innen 14 | Raum-Soll 13 Absenkung | Pos c
+23:59:05
+a. 0 % | Pumpe EIN | Queue 0
+23:59:05
+[WG-A] Start Master Wintergarten-Heizung
+00:02:35
+[WG-A] Parameter geladen (2 aus KVS, Rest Standard)
+00:02:35
+[WG-A] Gefunden: temperature:104 addr 40:97:238:112:0:0:0:58 = 27.5 C
+00:02:36
+[WG-A] Gefunden: temperature:103 addr 40:151:178:220:0:0:0:245 = 18.5 C
+00:02:36
+[WG-A] Gefunden: temperature:102 addr 40:29:225:223:0:0:0:131 = -- C
+00:02:36
+[WG-A] Gefunden: temperature:101 addr 40:78:18:110:0:0:0:2 = 0.1 C
+00:02:36
+[WG-A] Gefunden: temperature:100 addr 40:38:72:72:0:0:0:49 = 14 C
+00:02:36
+[WG-A] Fuehler Vorlauf -> temperature:104 (per Adresse)
+00:02:36
+[WG-A] Fuehler Ruecklauf nicht aktiv (SENS.aktiv = false) -> ignoriert
+00:02:36
+[WG-A] Fuehler Zulauf nicht aktiv (SENS.aktiv = false) -> ignoriert
+00:02:36
+[WG-A] Fuehler Aussen -> temperature:101 (per Adresse)
+00:02:36
+[WG-A] Fuehler Innen -> temperature:100 (per Adresse)
+00:02:36
+[WG-A] Bedienung: Raum Komfort 16 C ab 06:00, Absenkung 13 C ab 22:00, Betriebsart auto
+00:02:36
+[WG-A] Warte 30 s auf Shelly B, dann Referenzfahrt
+00:02:36
+[WG-A] Pumpe EIN (Referenzfahrt)
+00:03:06
+[WG-A] Referenzfahrt: Mischer komplett ZU (155 s), danach Startmessung
+00:03:06
+[WG-A] Sende RESET (komplett zu) -> Pos ca. 0 %
+00:03:06
+[WG-A] Mischer sicher zu -> Heartbeat pausiert bis zum naechsten AUF
+00:06:03
+[WG-A] Referenz fertig, Position = 0 %
+00:06:06
+[WG-A] Startmessung ohne verwertbare RL/ZL-Werte -> Standard-Startposition 20 %
+00:06:06
+[WG-A] Fahre Mischer auf ca. 20 % (2x 10 s, 2x 2 s AUF)
+00:06:06
+[WG-A] AUF -> Heartbeat wieder aktiv
+00:06:06
+[WG-A] Sende AUF 10 s -> Pos ca. 8.3 %
+00:06:06
+[WG-A] Sende AUF 10 s -> Pos ca. 16.7 %
+00:06:30
+[WG-A] Sende AUF 2 s -> Pos ca. 18.3 %
+00:06:53
+[WG-A] Sende AUF 2 s -> Pos ca. 20 %
+00:07:02
+[WG-A] Sende ZU 2 s -> Pos ca. 18.3 %
+00:07:36
+number:200 'Raum Komfort' -> angelegt
+00:07:59
+number:201 'Raum Absenkung' -> angelegt
+00:07:59
+text:200 'Beginn Komfort (HH:MM)' -> angelegt
+00:07:59
+text:201 'Beginn Absenkung (HH:MM)' -> angelegt
+00:08:00
+enum:200 'Betriebsart' -> angelegt
+00:08:01
+number:202 'Vorlauf-Soll' -> angelegt
+00:08:01
+number:203 'Mischer-Position' -> angelegt
+00:08:01
+text:202 'Zustand' -> angelegt
+00:08:01
+Fertig. Dieses Script jetzt stoppen und loeschen.
+00:08:01
+[WG-A] FEHLER: Fuehler Vorlauf defekt (5 Fehler in Folge)
+00:08:06
+[WG-A] Vorlauffuehler fehlt: Mischerregelung ausgesetzt, Pumpe an, Heartbeat laeuft
+00:08:06
+[WG-A] Status: Heizen, VL-Fuehler defekt | VL -- (Soll 20, Kurve 20) RL -- ZL -- | Aussen 0.1 Innen 14 | Raum-Soll 13 Absenkung 
+00:08:06
+| Pos ca. 18.3 % | Pumpe EIN | Queue 0
+00:08:06
+[WG-A] Mischer sicher zu -> Heartbeat pausiert bis zum naechsten AUF
+00:11:59
+[WG-A] Referenz fertig, Position = 0 %
+00:12:02
+[WG-A] Startmessung ohne verwertbare RL/ZL-Werte -> Standard-Startposition 20 %
+00:12:02
+[WG-A] Fahre Mischer auf ca. 20 % (2x 10 s, 2x 2 s AUF)
+00:12:02
+[WG-A] AUF -> Heartbeat wieder aktiv
+00:12:02
+[WG-A] Sende AUF 10 s -> Pos ca. 8.3 %
+00:12:02
+[WG-A] Sende AUF 10 s -> Pos ca. 16.7 %
+00:12:25
+[WG-A] Sende AUF 2 s -> Pos ca. 18.3 %
+00:12:49
+[WG-A] Sende AUF 2 s -> Pos ca. 20 %
+00:12:58
+[WG-A] Sende ZU 2 s -> Pos ca. 18.3 %
+00:13:37
+[WG-A] Status: Heizen Absenkung | VL 22.5 (Soll 20, Kurve 20) RL -- ZL -- | Aussen 0.1 Innen 14 | Raum-Soll 13 Absenkung | Pos c
+00:14:02
+a. 18.3 % | Pumpe EIN | Queue 0
+00:14:02
+[WG-A] Sende ZU 2 s -> Pos ca. 16.7 %
+00:14:07
+[WG-A] Sende ZU 2 s -> Pos ca. 15 %
+00:14:37
+[WG-A] Sende ZU 2 s -> Pos ca. 13.3 %
+00:15:07
+[WG-A] Sende ZU 2 s -> Pos ca. 11.7 %
+00:15:37
+[WG-A] FEHLER: Fuehler Vorlauf defekt (5 Fehler in Folge)
+00:16:07
+[WG-A] Vorlauffuehler fehlt: Mischerregelung ausgesetzt, Pumpe an, Heartbeat laeuft
+00:16:07
+›_
+Test your code here e.g. print("Hello World")
+↵
+Shelly 2PM Gen3 48F6EEB13108| 2.1.1| 1f0f376e| 

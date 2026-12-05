@@ -1,0 +1,124 @@
+[WG-B] Mischer sicher zu -> Watchdog pausiert bis zum naechsten AUF
+00:05:57
+[WG-B] Fertig: RESET (komplett zu)
+00:05:57
+[WG-B] Sequenz 'LL' erkannt: AUF 10 s
+00:06:16
+[WG-B] AUF -> Watchdog wieder aktiv
+00:06:16
+[WG-B] Fahre AUF 10 s
+00:06:17
+[WG-B] Fertig: AUF 10 s
+00:06:28
+[WG-B] Sequenz 'LL' erkannt: AUF 10 s
+00:06:39
+[WG-B] Fahre AUF 10 s
+00:06:39
+[WG-B] Fertig: AUF 10 s
+00:06:51
+[WG-B] Sequenz 'K' erkannt: AUF 2 s
+00:06:56
+[WG-B] Fahre AUF 2 s
+00:06:56
+[WG-B] Fertig: AUF 2 s
+00:07:00
+[WG-B] Sequenz 'K' erkannt: AUF 2 s
+00:07:05
+[WG-B] Fahre AUF 2 s
+00:07:05
+[WG-B] Fertig: AUF 2 s
+00:07:09
+[WG-B] Sequenz 'KK' erkannt: ZU 2 s
+00:07:42
+[WG-B] Fahre ZU 2 s
+00:07:43
+[WG-B] Fertig: ZU 2 s
+00:07:46
+[WG-B] Sequenz 'LLLL' erkannt: RESET (komplett zu)
+00:09:20
+[WG-B] Fahre RESET (komplett zu)
+00:09:20
+[WG-B] Mischer sicher zu -> Watchdog pausiert bis zum naechsten AUF
+00:11:53
+[WG-B] Fertig: RESET (komplett zu)
+00:11:53
+[WG-B] Sequenz 'LL' erkannt: AUF 10 s
+00:12:11
+[WG-B] AUF -> Watchdog wieder aktiv
+00:12:11
+[WG-B] Fahre AUF 10 s
+00:12:13
+[WG-B] Fertig: AUF 10 s
+00:12:24
+[WG-B] Sequenz 'LL' erkannt: AUF 10 s
+00:12:35
+[WG-B] Fahre AUF 10 s
+00:12:35
+[WG-B] Fertig: AUF 10 s
+00:12:46
+[WG-B] Sequenz 'K' erkannt: AUF 2 s
+00:12:52
+[WG-B] Fahre AUF 2 s
+00:12:52
+[WG-B] Fertig: AUF 2 s
+00:12:55
+[WG-B] Sequenz 'K' erkannt: AUF 2 s
+00:13:01
+[WG-B] Fahre AUF 2 s
+00:13:01
+[WG-B] Fertig: AUF 2 s
+00:13:05
+[WG-B] Sequenz 'KK' erkannt: ZU 2 s
+00:13:43
+[WG-B] Fahre ZU 2 s
+00:13:44
+[WG-B] Fertig: ZU 2 s
+00:13:47
+[WG-B] Sequenz 'KK' erkannt: ZU 2 s
+00:14:13
+[WG-B] Fahre ZU 2 s
+00:14:13
+[WG-B] Fertig: ZU 2 s
+00:14:16
+[WG-B] Sequenz 'KK' erkannt: ZU 2 s
+00:14:43
+[WG-B] Fahre ZU 2 s
+00:14:43
+[WG-B] Fertig: ZU 2 s
+00:14:46
+[WG-B] Sequenz 'KK' erkannt: ZU 2 s
+00:15:13
+[WG-B] Fahre ZU 2 s
+00:15:13
+[WG-B] Fertig: ZU 2 s
+00:15:16
+[WG-B] Sequenz 'KK' erkannt: ZU 2 s
+00:15:43
+[WG-B] Fahre ZU 2 s
+00:15:43
+[WG-B] Fertig: ZU 2 s
+00:15:46
+[WG-B] Sequenz 'KK' erkannt: ZU 2 s
+00:17:43
+[WG-B] Fahre ZU 2 s
+00:17:43
+[WG-B] Fertig: ZU 2 s
+00:17:46
+[WG-B] Sequenz 'KK' erkannt: ZU 2 s
+00:18:13
+[WG-B] Fahre ZU 2 s
+00:18:13
+[WG-B] Fertig: ZU 2 s
+00:18:16
+[WG-B] Sequenz 'KK' erkannt: ZU 2 s
+00:18:43
+[WG-B] Fahre ZU 2 s
+00:18:43
+[WG-B] Fertig: ZU 2 s
+00:18:46
+[WG-B] Sequenz 'KK' erkannt: ZU 2 s
+00:19:13
+[WG-B] Fahre ZU 2 s
+00:19:13
+[WG-B] Fertig: ZU 2 s
+00:19:16
