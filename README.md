@@ -28,6 +28,8 @@ Fühler (DS18B20, NTC)
   Außen hängt ein NTC statt eines DS18B20, weil zwei lange NYM-Äste in Sternverbindung den 1-Wire-Bus instabil machten (Details in der [ausführlichen Doku](wintergarten_heizung_README.md#außenfühler-als-ntc-am-analogeingang)).
 - **Shelly B** steuert den Mischermotor (ESBE, 3-Punkt AUF/ZU). A gibt die Befehle über ein einfaches Impulsprotokoll an den Eingang SW1 von B weiter (kurz/lang, z. B. „AUF 2 s“, „ZU 10 s“, „RESET“, Heartbeat). Bleibt der Heartbeat 30 min aus, fährt B den Mischer zu (Fail-Safe).
 
+**Warum zwei Shellys?** Gebraucht werden drei Ausgänge: Pumpe sowie AUF und ZU für den Mischermotor. Ein 2PM hat nur zwei. A und B bilden daher zusammen **ein Gerät** (gemeinsame Dose, kurze Verbindung) und sind nur aufgeteilt, weil es keinen passenden Shelly mit drei Ausgängen gibt.
+
 Hardware: 2× Shelly 2PM Gen3 (A im Switch-Modus mit Shelly Plus Add-on, B im Cover-Modus) in einer Verteilerdose 180 × 90 mm, Pumpe HST EP 25-60 (ca. 11 W), ESBE-Mischermotor. Verdrahtung, Fühler-Einbauorte und Schaltskizze stehen in der [ausführlichen Doku](wintergarten_heizung_README.md#verdrahtung).
 
 ## Funktionen

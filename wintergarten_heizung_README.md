@@ -29,6 +29,7 @@ Uhrzeit: Die Shellys holen die Uhrzeit per NTP und behalten sie, solange sie Str
 | Zulauf `zl` | DS18B20 | noch nicht in Betrieb (`aktiv: false`) | temperature:102 |
 
 - **Geräte:** 2× Shelly **2PM Gen3**, A im Modus **Switch** (mit Shelly Plus Add-on), B im Modus **Cover**. Beide sitzen in einer Verteilerdose 180 × 90 mm.
+- **Warum zwei Geräte:** Benötigt werden drei Ausgänge (Pumpe, Mischer AUF, Mischer ZU), ein 2PM hat zwei. A und B sind funktional **ein Gerät**, nur auf zwei Shellys verteilt. Sie gehören in dieselbe Dose mit kurzer Verbindung O1 → SW1.
 
 ## Verdrahtung
 Alle Schaltausgänge führen **230 V**. Arbeiten an der Netzspannung nur durch eine Elektrofachkraft.
@@ -70,6 +71,9 @@ In der Verteilerdose sind zwei 230-V-Signal-LEDs eingebaut: eine an **L** (Netz 
 Nicht bewährt haben sich:
 - **LED an der Impulsleitung A O1 → B SW1:** Mit angeschlossener LED hat der Eingang SW1 von Shelly B die Impulse nicht mehr erkannt. Ursache (gemessen): Der Eingang SW1 des 2PM Gen3 ist nicht potentialfrei, sondern führt selbst Spannung. Er schaltet bei Verbindung mit **L oder N** gleichermaßen (getestet: Brücke nach L wie nach N löst aus). Die LED zwischen Impulsleitung und N bildet bei **ausgeschaltetem** Ausgang A O1 einen Strompfad SW1 → LED → N. Der Strom durch die LED reicht dem Eingang zum Schalten. An SW1 liegen dabei ca. **40 V**, die LED glimmt schwach. SW1 sieht dann dauerhaft „ein“ und keine Flanken mehr, also auch keine Impulse. Die Impulsleitung deshalb **ohne zusätzliche Last** lassen. Die Impulse sind im Log von A und B sichtbar.
 - **LEDs an den Motorausgängen B O1 (AUF) / B O2 (ZU):** Beide LEDs leuchteten bei jeder Fahrrichtung. Der ESBE-Motor verbindet die Anschlüsse AUF und ZU intern über seine Wicklungen (und ggf. den Betriebskondensator); wird eine Richtung angesteuert, liegt auch am anderen Anschluss Spannung an (parasitäre Verbindung). Eine LED zeigt daher nicht die Fahrrichtung an. Fahrrichtung und Position stehen stattdessen im Log und in der Anzeige „Mischer-Position“ (number:203).
+
+### Impulsleitung kurz halten
+Der Eingang SW1 reagiert schon auf sehr kleine Ströme nach L oder N (siehe LED-Versuch oben). Eine **lange** Leitung von A O1 zu B SW1, besonders parallel zu anderen 230-V-Adern in einem Kabel, kann über ihre Kapazität eine Spannung einkoppeln, die SW1 dauerhaft „ein“ sehen lässt. A und B deshalb in **dieselbe Dose** setzen und mit kurzer Ader verbinden (so umgesetzt). Getrennt montierte Shellys mit langer Impulsleitung sind nicht vorgesehen und nicht getestet.
 
 ### 1-Wire
 Hinweis: Der Bus verträgt keine Sternverbindung mit mehreren langen Ästen (siehe „Außenfühler als NTC“). Weitere Fühler möglichst in Linie anschließen, lange Leitungen vermeiden.
