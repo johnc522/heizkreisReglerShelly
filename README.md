@@ -1,6 +1,13 @@
 # heizkreisReglerShelly
 
-Witterungs- und raumtemperaturgeführter Heizkreisregler (Mischerkreis) für einen Wintergarten, gebaut auf **zwei Shelly 2PM Gen3** mit Shelly-Scripts (mJS). Eine Zentrale (SPS, Home Assistant o. Ä.) ist nicht nötig: Die Regelung läuft komplett auf den Geräten und funktioniert auch ohne Internet.
+Witterungs- und raumtemperaturgeführter Heizkreisregler (Mischerkreis, Fußbodenheizung) für einen Wintergarten, gebaut auf **zwei Shelly 2PM Gen3** mit Shelly-Scripts (mJS).
+
+## Komplett autonom
+
+- **Kein Controller:** keine Zentrale, kein Home Assistant, keine SPS, keine Cloud. Die Regelung läuft vollständig auf den beiden Shellys.
+- **Kein Netzwerk für den Betrieb:** Die Shellys verständigen sich über eine direkte 230-V-Leitung (Ausgang O1 von A → Eingang SW1 von B), nicht über WLAN.
+- **WLAN nur für Einrichtung und Bedienung:** Scripts aufspielen, Sollwerte und Parameter ändern, Log ansehen. Fällt das Netzwerk aus oder gibt es keins, regelt die Anlage weiter.
+- Einzige Einschränkung ohne Netzwerk: keine Uhrzeit (NTP), also keine zeitgesteuerte Komfort-/Absenkphase. Es gilt dann ein fester Raum-Sollwert. Heizkurve, Sommer, Frostschutz und alle Schutzfunktionen laufen ohne Uhrzeit.
 
 ## Aufbau
 
@@ -19,7 +26,9 @@ Fühler (DS18B20, NTC)
 
 - **Shelly A** misst Vorlauf, Rücklauf, (Zulauf), Innen (DS18B20 am 1-Wire-Bus) und Außen (NTC 10 kΩ am Analogeingang), berechnet das Vorlauf-Soll aus der Heizkurve und regelt per PI-Regler. Außerdem schaltet A die Pumpe.
   Außen hängt ein NTC statt eines DS18B20, weil zwei lange NYM-Äste in Sternverbindung den 1-Wire-Bus instabil machten (Details in der [ausführlichen Doku](wintergarten_heizung_README.md#außenfühler-als-ntc-am-analogeingang)).
-- **Shelly B** steuert den Mischermotor. A gibt die Befehle über ein einfaches Impulsprotokoll an den Eingang SW1 von B weiter (kurz/lang, z. B. „AUF 2 s“, „ZU 10 s“, „RESET“, Heartbeat). Bleibt der Heartbeat 30 min aus, fährt B den Mischer zu (Fail-Safe).
+- **Shelly B** steuert den Mischermotor (ESBE, 3-Punkt AUF/ZU). A gibt die Befehle über ein einfaches Impulsprotokoll an den Eingang SW1 von B weiter (kurz/lang, z. B. „AUF 2 s“, „ZU 10 s“, „RESET“, Heartbeat). Bleibt der Heartbeat 30 min aus, fährt B den Mischer zu (Fail-Safe).
+
+Hardware: 2× Shelly 2PM Gen3 (A im Switch-Modus mit Shelly Plus Add-on, B im Cover-Modus) in einer Verteilerdose 180 × 90 mm, Pumpe HST EP 25-60 (ca. 11 W), ESBE-Mischermotor. Verdrahtung, Fühler-Einbauorte und Schaltskizze stehen in der [ausführlichen Doku](wintergarten_heizung_README.md#verdrahtung).
 
 ## Funktionen
 

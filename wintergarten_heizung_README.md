@@ -8,6 +8,59 @@
 | `setup_virtual.js` | Shelly A, bei Bedarf | Legt die virtuellen Komponenten und die Gruppe „Wintergarten“ an (vorhandene werden übersprungen, mehrfach ausführbar), danach löschen |
 | `kvs_produktiv.js` | Shelly A, bei Bedarf | Löscht `wg_sim`, ergänzt `wg_cfg` um die Werte aus `PROD`, danach löschen |
 
+## Autonomer Betrieb – kein Controller, kein Netzwerk nötig
+Die Regelung läuft vollständig auf den beiden Shellys. Es gibt **keine Zentrale** (kein Home Assistant, keine SPS, keine Cloud), und A und B sprechen **nicht über das Netzwerk**, sondern über eine direkte 230-V-Leitung (Impulse von O1 an A auf SW1 an B).
+WLAN wird nur für **Einrichtung, Bedienung und Beobachtung** gebraucht (Scripts laden, Parameter/Sollwerte ändern, Log ansehen). Fällt das WLAN aus oder gibt es keins, regelt die Anlage weiter.
+Einzige Einschränkung ohne Netzwerk: Ohne NTP haben die Shellys keine Uhrzeit (nach einem Stromausfall erst recht nicht), daher gibt es dann **keine Komfort-/Absenkzeiten** – A regelt mit dem Raum-Soll `tr_std` (16 °C) bzw. nach der fest eingestellten Betriebsart „Komfort/Absenkung dauernd“. Heizkurve, Sommer, Frostschutz, Watchdog und alle Schutzfunktionen arbeiten ohne Uhrzeit.
+
+## Anlage
+- **Heizkreis:** Fußbodenheizung im Wintergarten, gemischt über einen Mischer mit **ESBE-Stellmotor** (3-Punkt AUF/ZU, Laufzeit ZU→AUF ca. 120 s = `lauf_s`). Versorgung aus einem Speicher mit Temperaturbegrenzer (max. ca. 40 °C Zulauf), daher `vl_max` 38 °C.
+- **Pumpe:** Hocheffizienz-Heizungspumpe **HST EP 25-60**, betrieben mit ca. 11 W, geschaltet von Shelly A (switch:1).
+- **Fühler:**
+
+| Rolle | Typ | Einbauort | Komponente |
+|---|---|---|---|
+| Vorlauf `vl` | DS18B20 | Anlegefühler am Verbundrohr 28 mm, ca. 60 cm über dem Mischer | temperature:104 |
+| Rücklauf `rl` | DS18B20 | Anlegefühler am Kupferrohr, ca. 20 cm vor dem Mischer | temperature:103 |
+| Innen `inn` | DS18B20 | im Wintergarten, über lange NYM-Leitung | temperature:101 |
+| Außen `aus` | NTC 10 kΩ | außen, über lange NYM-Leitung am Analogeingang | voltmeter:100 |
+| Zulauf `zl` | DS18B20 | noch nicht in Betrieb (`aktiv: false`) | temperature:102 |
+
+- **Geräte:** 2× Shelly **2PM Gen3**, A im Modus **Switch** (mit Shelly Plus Add-on), B im Modus **Cover**. Beide sitzen in einer Verteilerdose 180 × 90 mm.
+
+## Verdrahtung
+Alle Schaltausgänge führen **230 V**. Arbeiten an der Netzspannung nur durch eine Elektrofachkraft.
+
+```
+                 L ──┬──────────────────────────┬─────────────
+                 N ──┼──┬───────────────────────┼──┬──────────
+                     │  │                       │  │
+              ┌──────┴──┴──────┐         ┌──────┴──┴──────┐
+              │ L  N           │         │ L  N           │
+              │  Shelly A      │         │  Shelly B      │
+              │  2PM Gen3      │         │  2PM Gen3      │
+              │  Switch-Modus  │  230 V  │  Cover-Modus   │
+              │            O1 ─┼────────►┼─ SW1           │
+              │            O2 ─┼──┐      │            O1 ─┼──► ESBE-Motor AUF
+              │ [Plus Add-on]  │  │      │            O2 ─┼──► ESBE-Motor ZU
+              └───┬───────┬────┘  │      └────────────────┘     (Motor-N an N)
+                  │       │       └──► Pumpe L  (Pumpe N an N)
+          1-Wire  │       │ ANALOG IN / GND
+   DS18B20 VL, RL,│       └──► NTC 10 kΩ Außen (NYM)
+   Innen (NYM)    │
+```
+
+| Klemme | Verbunden mit | Bedeutung |
+|---|---|---|
+| A **O1** (switch:0) | B **SW1** (input:0) | Impulse A → B, direkt, 230 V |
+| A **O2** (switch:1) | Pumpe L | Pumpe EIN/AUS |
+| B **O1** (Cover Open) | ESBE-Motor AUF | Mischer öffnen |
+| B **O2** (Cover Close) | ESBE-Motor ZU | Mischer schließen |
+| Add-on 1-Wire | DS18B20 VL, RL, Innen | gemeinsamer Bus |
+| Add-on ANALOG IN / GND | NTC Außen | über `VREF+R1 OUT` gespeist |
+
+Hinweis 1-Wire: Der Bus verträgt keine Sternverbindung mit mehreren langen Ästen (siehe „Außenfühler als NTC“). Weitere Fühler möglichst in Linie anschließen, lange Leitungen vermeiden.
+
 ## Impuls-Protokoll (Basis 1 s)
 Kurz = 1 s, lang = 3 s, Pause zwischen Impulsen 1 s, Sequenz-Ende = Pause > 2 s. B wertet breit aus: 0,4–2 s = kurz, 2–4,5 s = lang (unempfindlich gegen Schaltverzögerungen). A misst die Impulsdauer ab dem tatsächlichen Schalten des Relais.
 
@@ -30,28 +83,28 @@ Ungültige/gemischte Sequenzen werden verworfen und geloggt. A sendet strikt ser
 5. Script `slave_B.js` anlegen, speichern, **„Run on startup“** aktivieren, starten.
 
 ## Einrichtung Shelly A (Master)
-1. Plus Add-on, 5× DS18B20 am gemeinsamen 1-Wire-Bus (Bild fig. 1B). Peripherie-Komponenten temperature:100…104 anlegen.
+1. Plus Add-on: DS18B20 (Vorlauf, Rücklauf, Innen; Zulauf vorbereitet) am gemeinsamen 1-Wire-Bus, Peripherie-Komponenten temperature:100…104 anlegen. Außen-NTC am Analogeingang, Peripherie `voltmeter:100` anlegen (siehe „Verdrahtung“).
 2. switch:0 = Signal zu SW1 von B, switch:1 = Pumpe (änderbar über `OUT_IMPULS` / `OUT_PUMPE` in `master_A.js`). Beide Ausgänge **ohne** Auto-Aus/Auto-Ein-Timer, Einschaltzustand nach Stromausfall „aus“.
 3. Script `master_A.js` anlegen, speichern, **„Run on startup“** aktivieren, starten.
 
-## Sensor-IDs eintragen (Platzhalter!)
-Beim Start loggt A alle gefundenen Fühler: `Gefunden: temperature:100 addr ... = 21.3 C`.
-Fühler einzeln anwärmen (Hand), Zuordnung notieren und in `master_A.js` im Block `SENS` eintragen:
+## Fühler zuordnen (Block `SENS`)
+Beim Start loggt A alle gefundenen Fühler: `Gefunden: temperature:101 addr 40:78:18:110:0:0:0:2 = 21.3 C`.
+Bei neuen Fühlern: einzeln anwärmen (Hand), Zuordnung notieren und die Adresse in `master_A.js` im Block `SENS` eintragen. Aktuelle Belegung:
 
-| Rolle | Platzhalter | Ersatz-ID |
-|---|---|---|
-| Vorlauf `vl` | `28:xx:xx:xx:xx:xx:xx:01` | 100 |
-| Rücklauf `rl` | `28:xx:xx:xx:xx:xx:xx:02` | 101 |
-| Zulauf `zl` | `28:xx:xx:xx:xx:xx:xx:03` | 102 |
-| Außen `aus` | `28:xx:xx:xx:xx:xx:xx:04` | 103 |
-| Innen `inn` | `28:xx:xx:xx:xx:xx:xx:05` | 104 |
+| Rolle | Adresse (`addr`) | Komponente | Bemerkung |
+|---|---|---|---|
+| Vorlauf `vl` | `40:97:238:112:0:0:0:58` | temperature:104 | |
+| Rücklauf `rl` | `40:151:178:220:0:0:0:245` | temperature:103 | |
+| Innen `inn` | `40:78:18:110:0:0:0:2` | temperature:101 | früher Außenfühler; ersetzt den alten Innenfühler `40:38:72:72:0:0:0:49` |
+| Zulauf `zl` | `40:29:225:223:0:0:0:131` | temperature:102 | `aktiv: false` (noch nicht in Betrieb) |
+| Außen `aus` | – | voltmeter:100 | NTC, siehe unten |
 
-Adresse genau wie im Log kopieren (Hex- oder Dezimalform wird erkannt). Solange `xx` enthalten ist, gilt die Ersatz-ID `cid`. Ist eine Adresse eingetragen, aber am Add-on nicht auffindbar, gilt der Fühler als **ausgefallen** (kein Ausweichen auf `cid`); A sucht dann alle 5 min neu.
+Adresse genau wie im Log kopieren (Hex- oder Dezimalform wird erkannt). A sucht den Fühler **per Adresse**; die Komponenten-ID ergibt sich daraus, `cid` ist nur Ersatz, solange die Adresse ein Platzhalter mit `xx` ist. Ist eine Adresse eingetragen, aber am Add-on nicht auffindbar, gilt der Fühler als **ausgefallen** (kein Ausweichen auf `cid`); A sucht dann alle 5 min neu.
 
-Aktuelle Belegung: 101 = Innen (Fühler 40:78:18:110:0:0:0:2, früher Außen; alter Innenfühler 40:38:72:72:0:0:0:49 ersetzt), 103 = Rücklauf, 104 = Vorlauf (DS18B20); Außen = NTC am Voltmeter (siehe unten). Zulauf (102) ist noch nicht in Betrieb und in `SENS` mit `aktiv: false` abgeschaltet: Startposition = `start_std` (20 %), keine AUF-Endlagen-Prüfung. Zum Einschalten `aktiv: true` setzen.
+Zulauf ist mit `aktiv: false` abgeschaltet: Startposition = `start_std` (20 %), keine AUF-Endlagen-Prüfung, für die Kennlinie gilt `zl_ann`. Zum Einschalten `aktiv: true` setzen.
 
 ## Außenfühler als NTC am Analogeingang
-Der Außenfühler ist ein NTC 10 kΩ (B 3950) am Add-on-Voltmeter (`voltmeter:100`), nicht am 1-Wire-Bus.
+Der Außenfühler ist ein NTC 10 kΩ (Nennwert B 3950) am Add-on-Voltmeter (`voltmeter:100`), nicht am 1-Wire-Bus. Kalibrierte Werte (Standard in `DEF`): `ntc_vref` 10 V, `ntc_r1` 8740 Ω, `ntc_b` 3920 (Messpunkte 0 °C = 7,92 V, 18,7 °C = 6,03 V).
 
 **Warum NTC statt DS18B20:** Ursprünglich war auch der Außenfühler ein DS18B20; zwei lange NYM-Leitungen – eine zum Außenfühler, eine in den Wintergarten zum Innenfühler – waren sternförmig am gemeinsamen 1-Wire-Bus des Add-ons angeschlossen. Diese Sterntopologie mit langen Ästen machte den Bus instabil: Die Fühler liefen nach dem Einschalten nicht an und lieferten dauerhaft den DS18B20-Einschaltwert 85 °C. 1-Wire ist für eine Linientopologie (Daisy-Chain) mit kurzen Stichleitungen ausgelegt; lange Äste erzeugen Reflexionen und zu viel Leitungskapazität für den schwachen Pull-up. Der Außenfühler wurde deshalb vom Bus genommen und durch einen NTC am Analogeingang ersetzt. Der ist unempfindlich gegen Leitungslänge und Topologie, braucht nur zwei Adern und konnte die vorhandene NYM-Leitung weiter nutzen.
 Schaltung: `VREF+R1 OUT` → `ANALOG IN`, NTC zwischen `ANALOG IN` und `GND` (zwei Adern der NYM-3).
@@ -134,6 +187,6 @@ Status-Zeile alle 5 min, u. a. mit `VL-5min … Spr … (akt …)`:
 8. **Speicher:** In der Web-UI unter Scripts bzw. per `Script.GetStatus` `mem_free` beider Scripts prüfen (Faustwert > 10 kB).
 
 ## Simulator (PC, ohne Hardware)
-`node sim/sim.js <szenario> [stunden]` führt beide Scripts unverändert mit nachgebildeter Shelly-API, virtueller Uhr, Motor- und einfachem Hydraulikmodell aus. Szenarien: `normal`, `sommer`, `a_tot`, `b_reboot`, `b_spaet`, `vl_defekt`, `drift_zu`, `drift_auf`, `kalt`, `endlage`, `tisch`, `stoerung`. Am Ende werden Timer-/Call-Limits und Script-Abstürze gemeldet.
+`node sim/sim.js <szenario> [stunden]` führt beide Scripts unverändert mit nachgebildeter Shelly-API, virtueller Uhr, Motor- und einfachem Hydraulikmodell aus. Szenarien: `normal`, `sommer`, `a_tot`, `b_reboot`, `b_spaet`, `vl_defekt`, `drift_zu`, `drift_auf`, `kalt`, `endlage`, `tisch`, `stoerung`, `bk_kurve`, `bk_boden` (Fußbodenmodell, siehe Bodenmodus). Am Ende werden Timer-/Call-Limits und Script-Abstürze gemeldet.
 
-Hinweis: Code ist im Simulator getestet, nicht auf Hardware. Annahmen über das Shelly-Verhalten (Input-Ereignisse, Cover mit `duration`, Cover.Close in Endlage) müssen am Tisch bestätigt werden.
+Stand: Die Anlage ist in Betrieb. Änderungen am Code vor dem Aufspielen im Simulator prüfen.
