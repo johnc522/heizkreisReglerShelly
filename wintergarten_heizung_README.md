@@ -51,7 +51,9 @@ Adresse genau wie im Log kopieren (Hex- oder Dezimalform wird erkannt). Solange 
 Aktuelle Belegung: 101 = Innen (Fühler 40:78:18:110:0:0:0:2, früher Außen; alter Innenfühler 40:38:72:72:0:0:0:49 ersetzt), 103 = Rücklauf, 104 = Vorlauf (DS18B20); Außen = NTC am Voltmeter (siehe unten). Zulauf (102) ist noch nicht in Betrieb und in `SENS` mit `aktiv: false` abgeschaltet: Startposition = `start_std` (20 %), keine AUF-Endlagen-Prüfung. Zum Einschalten `aktiv: true` setzen.
 
 ## Außenfühler als NTC am Analogeingang
-Der Außenfühler ist ein NTC 10 kΩ (B 3950) am Add-on-Voltmeter (`voltmeter:100`), nicht am 1-Wire-Bus (zwei lange 1-Wire-Äste liefen nach dem Einschalten nicht an, 85 °C).
+Der Außenfühler ist ein NTC 10 kΩ (B 3950) am Add-on-Voltmeter (`voltmeter:100`), nicht am 1-Wire-Bus.
+
+**Warum NTC statt DS18B20:** Ursprünglich war auch der Außenfühler ein DS18B20; zwei lange NYM-Leitungen (eine davon zum Außenfühler) waren sternförmig am gemeinsamen 1-Wire-Bus des Add-ons angeschlossen. Diese Sterntopologie mit langen Ästen machte den Bus instabil: Die Fühler liefen nach dem Einschalten nicht an und lieferten dauerhaft den DS18B20-Einschaltwert 85 °C. 1-Wire ist für eine Linientopologie (Daisy-Chain) mit kurzen Stichleitungen ausgelegt; lange Äste erzeugen Reflexionen und zu viel Leitungskapazität für den schwachen Pull-up. Der Außenfühler wurde deshalb vom Bus genommen und durch einen NTC am Analogeingang ersetzt. Der ist unempfindlich gegen Leitungslänge und Topologie, braucht nur zwei Adern und konnte die vorhandene NYM-Leitung weiter nutzen.
 Schaltung: `VREF+R1 OUT` → `ANALOG IN`, NTC zwischen `ANALOG IN` und `GND` (zwei Adern der NYM-3).
 In `SENS` hat `aus` den Eintrag `ntc: "voltmeter:100"`. Kennwerte per `wg_cfg`: `ntc_vref` (Leerlaufspannung, ca. 10 V), `ntc_r1` (Vorwiderstand im Add-on), `ntc_r25`, `ntc_b`, `ntc_korr` (Offset in K).
 Kalibrieren: (1) NTC abklemmen → `voltage` = `ntc_vref`; (2) fester 10-kΩ-Widerstand statt NTC → `ntc_r1 = 10000 × (ntc_vref − U) / U`; (3) mit Thermometer vergleichen → `ntc_korr`.

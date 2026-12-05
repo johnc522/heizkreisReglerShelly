@@ -18,6 +18,7 @@ Fühler (DS18B20, NTC)
 ```
 
 - **Shelly A** misst Vorlauf, Rücklauf, (Zulauf), Innen (DS18B20 am 1-Wire-Bus) und Außen (NTC 10 kΩ am Analogeingang), berechnet das Vorlauf-Soll aus der Heizkurve und regelt per PI-Regler. Außerdem schaltet A die Pumpe.
+  Außen hängt ein NTC statt eines DS18B20, weil zwei lange NYM-Äste in Sternverbindung den 1-Wire-Bus instabil machten (Details in der [ausführlichen Doku](wintergarten_heizung_README.md#außenfühler-als-ntc-am-analogeingang)).
 - **Shelly B** steuert den Mischermotor. A gibt die Befehle über ein einfaches Impulsprotokoll an den Eingang SW1 von B weiter (kurz/lang, z. B. „AUF 2 s“, „ZU 10 s“, „RESET“, Heartbeat). Bleibt der Heartbeat 30 min aus, fährt B den Mischer zu (Fail-Safe).
 
 ## Funktionen
