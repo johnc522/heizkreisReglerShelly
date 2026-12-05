@@ -34,7 +34,7 @@ Uhrzeit: Die Shellys holen die Uhrzeit per NTP und behalten sie, solange sie Str
 Alle Schaltausgänge führen **230 V**. Arbeiten an der Netzspannung nur durch eine Elektrofachkraft.
 
 ```
-                 L ──┬──────────────────────────┬─────────────
+  LED Netz ◄──   L ──┬──────────────────────────┬─────────────
                  N ──┼──┬───────────────────────┼──┬──────────
                      │  │                       │  │
               ┌──────┴──┴──────┐         ┌──────┴──┴──────┐
@@ -46,7 +46,8 @@ Alle Schaltausgänge führen **230 V**. Arbeiten an der Netzspannung nur durch e
               │            O2 ─┼──┐      │            O1 ─┼──► ESBE-Motor AUF
               │ [Plus Add-on]  │  │      │            O2 ─┼──► ESBE-Motor ZU
               └───┬───────┬────┘  │      └────────────────┘     (Motor-N an N)
-                  │       │       └──► Pumpe L  (Pumpe N an N)
+                  │       │       ├──► Pumpe L  (Pumpe N an N)
+                  │       │       └──► LED Pumpe (parallel zur Pumpe)
           1-Wire  │       │ ANALOG IN / GND
    DS18B20 VL, RL,│       └──► NTC 10 kΩ Außen (NYM)
    Innen (NYM)    │
@@ -60,8 +61,18 @@ Alle Schaltausgänge führen **230 V**. Arbeiten an der Netzspannung nur durch e
 | B **O2** (Cover Close) | ESBE-Motor ZU | Mischer schließen |
 | Add-on 1-Wire | DS18B20 VL, RL, Innen | gemeinsamer Bus |
 | Add-on ANALOG IN / GND | NTC Außen | über `VREF+R1 OUT` gespeist |
+| L / N | Signal-LED 230 V „Netz“ | Anzeige Spannung vorhanden |
+| A **O2** / N | Signal-LED 230 V „Pumpe“ | parallel zur Pumpe, Anzeige Pumpe EIN |
 
-Hinweis 1-Wire: Der Bus verträgt keine Sternverbindung mit mehreren langen Ästen (siehe „Außenfühler als NTC“). Weitere Fühler möglichst in Linie anschließen, lange Leitungen vermeiden.
+### Signal-LEDs (230 V) – was geht und was nicht
+In der Verteilerdose sind zwei 230-V-Signal-LEDs eingebaut: eine an **L** (Netz vorhanden) und eine am **Pumpenausgang** (A O2, Pumpe EIN). Beide funktionieren problemlos.
+
+Nicht bewährt haben sich:
+- **LED an der Impulsleitung A O1 → B SW1:** Mit angeschlossener LED hat der Eingang SW1 von Shelly B die Impulse nicht mehr erkannt. Die Impulsleitung deshalb **ohne zusätzliche Last** lassen. Die Impulse sind im Log von A und B sichtbar.
+- **LEDs an den Motorausgängen B O1 (AUF) / B O2 (ZU):** Beide LEDs leuchteten bei jeder Fahrrichtung. Der ESBE-Motor verbindet die Anschlüsse AUF und ZU intern über seine Wicklungen (und ggf. den Betriebskondensator); wird eine Richtung angesteuert, liegt auch am anderen Anschluss Spannung an (parasitäre Verbindung). Eine LED zeigt daher nicht die Fahrrichtung an. Fahrrichtung und Position stehen stattdessen im Log und in der Anzeige „Mischer-Position“ (number:203).
+
+### 1-Wire
+Hinweis: Der Bus verträgt keine Sternverbindung mit mehreren langen Ästen (siehe „Außenfühler als NTC“). Weitere Fühler möglichst in Linie anschließen, lange Leitungen vermeiden.
 
 ## Impuls-Protokoll (Basis 1 s)
 Kurz = 1 s, lang = 3 s, Pause zwischen Impulsen 1 s, Sequenz-Ende = Pause > 2 s. B wertet breit aus: 0,4–2 s = kurz, 2–4,5 s = lang (unempfindlich gegen Schaltverzögerungen). A misst die Impulsdauer ab dem tatsächlichen Schalten des Relais.
