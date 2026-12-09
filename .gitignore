@@ -1,2 +1,9 @@
 *.bak
 node_modules/
+
+# Lokale, rechnerspezifische Notizen (PC-Name, IP, Zugaenge)
+local/
+
+# Betriebsmitschnitte und Auswertungen (Geraete-IDs, Heizverhalten)
+logs/udp_*.txt
+logs/analyse_*.md

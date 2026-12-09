@@ -24,13 +24,13 @@ Fühler (DS18B20, NTC)
 +------------------------+              +------------------------+
 ```
 
-- **Shelly A** misst Vorlauf, Rücklauf, (Zulauf), Innen (DS18B20 am 1-Wire-Bus) und Außen (NTC 10 kΩ am Analogeingang), berechnet das Vorlauf-Soll aus der Heizkurve und regelt per PI-Regler. Außerdem schaltet A die Pumpe.
+- **Shelly A** misst Vorlauf, Rücklauf, Innen (DS18B20 am 1-Wire-Bus) und Außen (NTC 10 kΩ am Analogeingang), berechnet das Vorlauf-Soll aus der Heizkurve und regelt per PI-Regler. Außerdem schaltet A die Pumpe.
   Außen hängt ein NTC statt eines DS18B20, weil zwei lange NYM-Äste in Sternverbindung den 1-Wire-Bus instabil machten (Details in der [ausführlichen Doku](wintergarten_heizung_README.md#außenfühler-als-ntc-am-analogeingang)).
 - **Shelly B** steuert den Mischermotor (ESBE, 3-Punkt AUF/ZU). A gibt die Befehle über ein einfaches Impulsprotokoll an den Eingang SW1 von B weiter (kurz/lang, z. B. „AUF 2 s“, „ZU 10 s“, „RESET“, Heartbeat). Bleibt der Heartbeat 30 min aus, fährt B den Mischer zu (Fail-Safe).
 
 **Warum zwei Shellys?** Gebraucht werden drei Ausgänge: Pumpe sowie AUF und ZU für den Mischermotor. Ein 2PM hat nur zwei. A und B bilden daher zusammen **ein Gerät** (gemeinsame Dose, kurze Verbindung) und sind nur aufgeteilt, weil es keinen passenden Shelly mit drei Ausgängen gibt.
 
-Hardware: 2× Shelly 2PM Gen3 (A im Switch-Modus mit Shelly Plus Add-on, B im Cover-Modus) in einer Verteilerdose 180 × 90 mm, Pumpe HST EP 25-60 (ca. 11 W), ESBE-Mischermotor. Verdrahtung, Fühler-Einbauorte und Schaltskizze stehen in der [ausführlichen Doku](wintergarten_heizung_README.md#verdrahtung).
+Hardware: 2× Shelly 2PM Gen3 (A im Switch-Modus mit Shelly Plus Add-on, B im Cover-Modus) in einer Verteilerdose 180 × 90 mm, Pumpe HST EP 25-60 (ca. 11 W, bis ca. 30 W einstellbar), ESBE-Mischermotor. Versorgung aus einem großen Speicher mit mechanischer 40-°C-Begrenzung; ein Zulauf-Fühler wird deshalb nicht verwendet. Verdrahtung, Fühler-Einbauorte und Schaltskizze stehen in der [ausführlichen Doku](wintergarten_heizung_README.md#verdrahtung), die Einrichtung des Log-PCs unter [UDP-Log-PC einrichten](wintergarten_heizung_README.md#udp-log-pc-einrichten-windows). Hydraulik, Fühlermontage und Betriebserfahrungen dieser konkreten Anlage stehen in [`ANLAGE.md`](ANLAGE.md).
 
 ## Funktionen
 
@@ -55,7 +55,8 @@ Hardware: 2× Shelly 2PM Gen3 (A im Switch-Modus mit Shelly Plus Add-on, B im Co
 | `kvs_produktiv.js` | Einmalig auf A: stellt die KVS-Werte für den Produktivbetrieb ein |
 | `sim/sim.js` | Simulator: führt beide Scripts auf dem PC aus (Node.js) |
 | `tools/udp_log.js` | Empfängt das UDP-Debug-Log beider Shellys und schreibt Tagesdateien |
-| `logs/` | Mitschnitte aus dem Betrieb |
+| `logs/` | Mitschnitte aus dem Betrieb (UDP-Logs und Auswertungen werden nicht eingecheckt) |
+| [`ANLAGE.md`](ANLAGE.md) | Diese konkrete Anlage: Hydraulik, Fühlermontage, Pumpe, Parameterversuche |
 | [`wintergarten_heizung_README.md`](wintergarten_heizung_README.md) | **Ausführliche Doku**: Einrichtung, Verdrahtung, Fühler, Parameter, Bedienung, Testablauf |
 
 ## Schnellstart

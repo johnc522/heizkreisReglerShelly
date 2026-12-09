@@ -17,7 +17,7 @@ Uhrzeit: Die Shellys holen die Uhrzeit per NTP und behalten sie, solange sie Str
 
 ## Anlage
 - **Heizkreis:** Fußbodenheizung im Wintergarten, gemischt über einen Mischer mit **ESBE-Stellmotor** (3-Punkt AUF/ZU, Laufzeit ZU→AUF ca. 120 s = `lauf_s`). Versorgung aus einem Speicher mit Temperaturbegrenzer (max. ca. 40 °C Zulauf), daher `vl_max` 38 °C.
-- **Pumpe:** Hocheffizienz-Heizungspumpe **HST EP 25-60**, betrieben mit ca. 11 W, geschaltet von Shelly A (switch:1).
+- **Pumpe:** Hocheffizienz-Heizungspumpe **HST EP 25-60**, betrieben mit ca. 11 W, geschaltet von Shelly A (switch:1). Leistung bei Bedarf bis ca. 30 W einstellbar (siehe [`ANLAGE.md`](ANLAGE.md)).
 - **Fühler:**
 
 | Rolle | Typ | Einbauort | Komponente |
@@ -26,10 +26,17 @@ Uhrzeit: Die Shellys holen die Uhrzeit per NTP und behalten sie, solange sie Str
 | Rücklauf `rl` | DS18B20 | Anlegefühler am Kupferrohr, ca. 20 cm vor dem Mischer | temperature:103 |
 | Innen `inn` | DS18B20 | im Wintergarten, über lange NYM-Leitung | temperature:101 |
 | Außen `aus` | NTC 10 kΩ | außen, über lange NYM-Leitung am Analogeingang | voltmeter:100 |
-| Zulauf `zl` | DS18B20 | noch nicht in Betrieb (`aktiv: false`) | temperature:102 |
+| Zulauf `zl` | DS18B20 | **wird nicht angeschlossen** (`aktiv: false`, Begründung unten) | temperature:102 |
 
 - **Geräte:** 2× Shelly **2PM Gen3**, A im Modus **Switch** (mit Shelly Plus Add-on), B im Modus **Cover**. Beide sitzen in einer Verteilerdose 180 × 90 mm.
 - **Warum zwei Geräte:** Benötigt werden drei Ausgänge (Pumpe, Mischer AUF, Mischer ZU), ein 2PM hat zwei. A und B sind funktional **ein Gerät**, nur auf zwei Shellys verteilt. Sie gehören in dieselbe Dose mit kurzer Verbindung O1 → SW1.
+
+### Hinweise aus dem Betrieb (allgemein)
+- **Anlegefühler auf Verbundrohr** (Kunststoff/Alu) messen träge; in dieser Anlage ca. τ 1,5 min am VL. Das Regelintervall `int_s` sollte etwa 2 τ betragen, sonst stellt der Regler nach, bevor die Wirkung sichtbar ist, und pendelt. Besser: Fühler auf Metall (Mischerausgang, Messing-Fitting, Kupferstück) mit Wärmeleitpaste und Dämmung, oder in einer Tauchhülse.
+- **Zulauf mit fester Temperatur** (z. B. Speicher mit mechanischer Begrenzung): Ein ZL-Fühler bringt dann wenig; `SENS.zl` mit `aktiv: false` lassen und `zl_ann` auf die Zulauftemperatur setzen.
+- **Pumpenstufe:** Bei einer Hocheffizienzpumpe auf kleiner Stufe ist der Volumenstrom gering, die Spreizung groß und die Wärmeleistung bei gleichem VL kleiner. Bei knapper Zulauftemperatur lieber eine höhere Stufe wählen.
+
+Angaben zur konkreten Anlage (Hydraulik, Fühlermontage, Pumpenwechsel, Parameterversuche) stehen in [`ANLAGE.md`](ANLAGE.md).
 
 ## Verdrahtung
 Alle Schaltausgänge führen **230 V**. Arbeiten an der Netzspannung nur durch eine Elektrofachkraft.
@@ -100,7 +107,7 @@ Ungültige/gemischte Sequenzen werden verworfen und geloggt. A sendet strikt ser
 5. Script `slave_B.js` anlegen, speichern, **„Run on startup“** aktivieren, starten.
 
 ## Einrichtung Shelly A (Master)
-1. Plus Add-on: DS18B20 (Vorlauf, Rücklauf, Innen; Zulauf vorbereitet) am gemeinsamen 1-Wire-Bus, Peripherie-Komponenten temperature:100…104 anlegen. Außen-NTC am Analogeingang, Peripherie `voltmeter:100` anlegen (siehe „Verdrahtung“).
+1. Plus Add-on: DS18B20 (Vorlauf, Rücklauf, Innen; Zulauf wird nicht angeschlossen) am gemeinsamen 1-Wire-Bus, Peripherie-Komponenten temperature:100…104 anlegen. Außen-NTC am Analogeingang, Peripherie `voltmeter:100` anlegen (siehe „Verdrahtung“).
 2. switch:0 = Signal zu SW1 von B, switch:1 = Pumpe (änderbar über `OUT_IMPULS` / `OUT_PUMPE` in `master_A.js`). Beide Ausgänge **ohne** Auto-Aus/Auto-Ein-Timer, Einschaltzustand nach Stromausfall „aus“.
 3. Script `master_A.js` anlegen, speichern, **„Run on startup“** aktivieren, starten.
 
@@ -113,12 +120,12 @@ Bei neuen Fühlern: einzeln anwärmen (Hand), Zuordnung notieren und die Adresse
 | Vorlauf `vl` | `40:97:238:112:0:0:0:58` | temperature:104 | |
 | Rücklauf `rl` | `40:151:178:220:0:0:0:245` | temperature:103 | |
 | Innen `inn` | `40:78:18:110:0:0:0:2` | temperature:101 | früher Außenfühler; ersetzt den alten Innenfühler `40:38:72:72:0:0:0:49` |
-| Zulauf `zl` | `40:29:225:223:0:0:0:131` | temperature:102 | `aktiv: false` (noch nicht in Betrieb) |
+| Zulauf `zl` | `40:29:225:223:0:0:0:131` | temperature:102 | `aktiv: false` (wird nicht angeschlossen, siehe [`ANLAGE.md`](ANLAGE.md)) |
 | Außen `aus` | – | voltmeter:100 | NTC, siehe unten |
 
 Adresse genau wie im Log kopieren (Hex- oder Dezimalform wird erkannt). A sucht den Fühler **per Adresse**; die Komponenten-ID ergibt sich daraus, `cid` ist nur Ersatz, solange die Adresse ein Platzhalter mit `xx` ist. Ist eine Adresse eingetragen, aber am Add-on nicht auffindbar, gilt der Fühler als **ausgefallen** (kein Ausweichen auf `cid`); A sucht dann alle 5 min neu.
 
-Zulauf ist mit `aktiv: false` abgeschaltet: Startposition = `start_std` (20 %), keine AUF-Endlagen-Prüfung, für die Kennlinie gilt `zl_ann`. Zum Einschalten `aktiv: true` setzen.
+Zulauf ist mit `aktiv: false` abgeschaltet: Startposition = `start_std` (20 %), keine AUF-Endlagen-Prüfung, für die Kennlinie gilt `zl_ann`. Das bleibt so, weil der Zulauf aus dem Speicher konstant ca. 40 °C hat (siehe [`ANLAGE.md`](ANLAGE.md)). Der Code unterstützt `aktiv: true` weiterhin.
 
 ## Außenfühler als NTC am Analogeingang
 Der Außenfühler ist ein NTC 10 kΩ (Nennwert B 3950) am Add-on-Voltmeter (`voltmeter:100`), nicht am 1-Wire-Bus. Kalibrierte Werte (Standard in `DEF`): `ntc_vref` 10 V, `ntc_r1` 8740 Ω, `ntc_b` 3920 (Messpunkte 0 °C = 7,92 V, 18,7 °C = 6,03 V).
@@ -191,6 +198,16 @@ Status-Zeile alle 5 min, u. a. mit `VL-5min … Spr … (akt …)`:
 - `Spr`: zeitversetzte Spreizung = VL(vor `lauf_min`) − RL(jetzt); `akt`: VL(jetzt) − RL(jetzt).
 - Datenzeile `D;Uhrzeit;Uptime;VL;RL;ZL;Aussen;Innen;VL_Soll;Kurve;Raum_Soll;Pos;Pumpe;Zustand;VL_vor;Spr_zv;Spr_akt` alle `dlog_s` Sekunden (Standard 0 = aus; mit UDP-Log z. B. 60).
 - Dauerhafte Aufzeichnung: `node tools/udp_log.js` auf einem PC starten (Port 4444), in beiden Shellys das UDP-Debug-Log auf `<PC-IP>:4444` stellen; Dateien landen in `logs/udp_JJJJ-MM-TT.txt`.
+
+### UDP-Log-PC einrichten (Windows)
+- **Node.js** installieren, z. B. `winget install --id OpenJS.NodeJS.LTS -e`. Start im Repo-Ordner: `node tools\udp_log.js` (bzw. mit vollem Pfad `"C:\Program Files\nodejs\node.exe"`, solange `node` noch nicht im PATH ist).
+- **Firewall:** eingehende Regel für UDP 4444, in einer PowerShell als Administrator:
+  `netsh advfirewall firewall add rule name="Shelly UDP Log 4444" dir=in action=allow protocol=UDP localport=4444 profile=private`
+  Ist das Netz als „Öffentlich“ eingestuft, greift die Regel nicht.
+- **Ziel in den Shellys:** `<PC-IP>:4444`. Die Shellys akzeptieren im UDP-Debug-Log **nur eine IP, keinen Hostnamen** (getestet). Dem PC deshalb eine feste IP geben (DHCP-Reservierung im Router); ändert sie sich, beide Shellys umstellen.
+- **Durchlauf sichern:** Der Logger schreibt nur, solange der Node-Prozess läuft. PC nicht in den Ruhezustand gehen lassen; bei RDP die Sitzung nur trennen, nicht abmelden (oder den Logger als Autostart/geplante Aufgabe einrichten). Sonst fehlen z. B. die Morgen-Aufheizungen.
+- Für Auswertungen `dlog_s` auf 60 setzen, sonst gibt es keine `D;`-Datenzeilen.
+- Die Mitschnitte `logs/udp_*.txt` und Auswertungen `logs/analyse_*.md` werden nicht eingecheckt (`.gitignore`). Rechnerspezifische Notizen gehören nach `local/` (ebenfalls ignoriert).
 
 ## Testablauf
 1. **B allein:** Script starten → Log „Warte auf Impulse von A“. switch:0 von A manuell kurz (≈1 s) ein/aus → B loggt „Sequenz 'K' erkannt: AUF 2 s“ und fährt 2 s auf. Ein manueller Impuls von deutlich mehr oder weniger als 1 s → „ausserhalb Toleranz“ (korrekt). Für den Watchdog-Test am Tisch `WD_S` in `slave_B.js` vorübergehend z. B. auf 300 setzen.
