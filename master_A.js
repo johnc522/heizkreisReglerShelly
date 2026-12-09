@@ -774,14 +774,17 @@ function vlVor(min) {
 function diff(a, b) { return (a === null || a === undefined || b === null || b === undefined) ? null : a - b; }
 
 // Maschinenlesbare Datenzeile fuer die Auswertung (Semikolon-getrennt):
-// D;Uhrzeit;Uptime_s;VL;RL;ZL;Aussen;Innen;VL_Soll;Kurve;Raum_Soll;Pos;Pumpe;Zustand;VL_vor;Spr_zv;Spr_akt
+// D;Uhrzeit;Uptime_s;VL;RL;ZL;Aussen;Innen;VL_Soll;Kurve;Raum_Soll;Pos;Pumpe;Zustand;VL_vor;Spr_zv;Spr_akt;P_Pumpe
+// P_Pumpe = gemessene Leistung am Pumpenausgang [W] (apower von switch:OUT_PUMPE, "--" wenn nicht verfuegbar)
 var lastDlog = 0;
 function datenLog(t) {
   var sys = Shelly.getComponentStatus("sys");
+  var sp = Shelly.getComponentStatus("switch:" + OUT_PUMPE);
   print("[WG-A] D;" + ((sys && sys.time) ? sys.time : "--") + ";" + Math.round(t) + ";" +
     r1(M.vl) + ";" + r1(M.rl) + ";" + r1(M.zl) + ";" + r1(M.ta) + ";" + r1(M.ti) + ";" +
     r1(vlSoll) + ";" + r1(vlZiel) + ";" + r1(trAkt) + ";" + r1(pos) + ";" + (pumpOn ? 1 : 0) + ";" + zustand() + ";" +
-    r1(vlVor(CFG.lauf_min)) + ";" + r1(diff(vlVor(CFG.lauf_min), M.rl)) + ";" + r1(diff(M.vl, M.rl)));
+    r1(vlVor(CFG.lauf_min)) + ";" + r1(diff(vlVor(CFG.lauf_min), M.rl)) + ";" + r1(diff(M.vl, M.rl)) + ";" +
+    r1(sp ? sp.apower : null));
 }
 
 // ---------------------------------------------------------------------

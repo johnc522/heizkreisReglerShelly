@@ -168,7 +168,7 @@ A.periph = { "temperature:100": { addr: "40:38:72:72:0:0:0:49" }, "temperature:1
 A.idRolle = { 100: "aus", 101: "inn", 102: "vl", 103: "rl", 104: "zl" };
 A.getStatus = function (k) {
   if (k === "switch:0") return { id: 0, output: A.sw[0] };
-  if (k === "switch:1") return { id: 1, output: A.sw[1] };
+  if (k === "switch:1") return { id: 1, output: A.sw[1], apower: A.sw[1] ? 11.2 : 0 };
   if (k === "sys") return { time: A.timeStr };
   if (A.vc[k] !== undefined) return { value: A.vc[k] };
   if (k === "voltmeter:100") {

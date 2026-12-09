@@ -196,7 +196,7 @@ Key `wg_sim` überschreibt einzelne Fühler, z. B. `{"aus":25}` (Sommerbetrieb),
 Status-Zeile alle 5 min, u. a. mit `VL-5min … Spr … (akt …)`:
 - `VL-5min`: Vorlauf vor `lauf_min` Minuten (Standard 5) – das Wasser, das jetzt als RL zurückkommt.
 - `Spr`: zeitversetzte Spreizung = VL(vor `lauf_min`) − RL(jetzt); `akt`: VL(jetzt) − RL(jetzt).
-- Datenzeile `D;Uhrzeit;Uptime;VL;RL;ZL;Aussen;Innen;VL_Soll;Kurve;Raum_Soll;Pos;Pumpe;Zustand;VL_vor;Spr_zv;Spr_akt` alle `dlog_s` Sekunden (Standard 0 = aus; mit UDP-Log z. B. 60).
+- Datenzeile `D;Uhrzeit;Uptime;VL;RL;ZL;Aussen;Innen;VL_Soll;Kurve;Raum_Soll;Pos;Pumpe;Zustand;VL_vor;Spr_zv;Spr_akt;P_Pumpe` alle `dlog_s` Sekunden (Standard 0 = aus; mit UDP-Log z. B. 60). `P_Pumpe` ist die vom Shelly gemessene Leistung am Pumpenausgang in W (zusammen mit `Spr_zv` zur Bewertung der Pumpenstufe). Ältere Logs haben diese Spalte noch nicht; neue Felder kommen immer ans Ende.
 - Dauerhafte Aufzeichnung: `node tools/udp_log.js` auf einem PC starten (Port 4444), in beiden Shellys das UDP-Debug-Log auf `<PC-IP>:4444` stellen; Dateien landen in `logs/udp_JJJJ-MM-TT.txt`.
 
 ### UDP-Log-PC einrichten (Windows)
