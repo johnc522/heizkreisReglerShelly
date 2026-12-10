@@ -61,6 +61,8 @@ Hardware: 2× Shelly 2PM Gen3 (A im Switch-Modus mit Shelly Plus Add-on, B im Co
 
 ## Schnellstart
 
+Hochgeladen wird jeweils die kommentarfreie Fassung aus `upload/`: `node tools/strip.js master_A.js` (bzw. `slave_B.js`) erzeugt sie. Das ungekürzte `master_A.js` (~51 kB) kürzt der Shelly beim Speichern ab (`SyntaxError: Got EOF`), außerdem hält mJS den Quelltext im RAM.
+
 1. **Shelly B**: Profil Cover, Laufzeit 150 s, Eingang „detached“ / Schalter. `slave_B.js` als Script anlegen, „Run on startup“ aktivieren, starten.
 2. **Shelly A**: Plus Add-on mit Fühlern anschließen. `master_A.js` als Script anlegen, „Run on startup“ aktivieren, starten.
 3. Im Log von A die Fühleradressen ablesen (`Gefunden: temperature:10x addr ...`) und im Block `SENS` von `master_A.js` eintragen.

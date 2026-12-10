@@ -7,3 +7,6 @@ local/
 # Betriebsmitschnitte und Auswertungen (Geraete-IDs, Heizverhalten)
 logs/udp_*.txt
 logs/analyse_*.md
+
+# Erzeugte Upload-Fassungen (node tools/strip.js)
+upload/
