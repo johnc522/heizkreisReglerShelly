@@ -185,18 +185,34 @@ Key `wg_sim` überschreibt einzelne Fühler, z. B. `{"aus":25}` (Sommerbetrieb),
 ## Kennlinienfahrt (Mischer-Kennlinie messen)
 `{"kennlinie":1}` in `wg_cfg` → A fährt den Mischer zu (RESET), öffnet dann in `kenn_n` (10) Stufen bis 100 % und misst je Stufe `kenn_s` (240 s). Jede Minute eine Zeile `KENNLINIE: K;Pos;Sekunden;VL;RL`, am Ende je Stufe `Pos -> VL RL Anteil` und eine Zeile `KENNLINIE-TAB: 0:0,10:0,...`. Anteil = (VL − RL)/(ZL − RL), ZL = `zl_ann` (40 °C), solange kein ZL-Fühler aktiv ist. Dauer ca. 50 min, Pumpe läuft. Danach regelt A normal weiter. **Key `kennlinie` danach aus `wg_cfg` entfernen** (sonst nach jedem Neustart erneut). Abbruch: `kennlinie` auf 0 setzen.
 
-## Bodenmodus (Kaskade über Bodentemperatur)
-`{"boden":1}` in `wg_cfg` (Standard 0 = aus, dann reine VL-Heizkurve). Benötigt den RL-Fühler; fehlt er, gilt automatisch die VL-Kurve.
-- Boden-Soll = Heizkurve − `spreiz`, Boden-Ist = RL − `kb` × Spreizung (`kb` 0 → Boden = RL).
-- VL-Soll = Heizkurve + `kf` × (Boden-Soll − Boden-Ist), begrenzt auf `vl_min`…`vl_max`: Boden kalt → bis `vl_max` (Mischer voll auf), nahe Soll → gleitend auf die Kurve, Boden zu warm → bis `vl_min`.
-- Status-Zeile zeigt dann `Boden x (Soll y)`. Startwerte: `spreiz` 4 (aus „Spr“ im Log anpassen), `kf` 3.
-- Simulator (Fußbodenmodell, `node sim/sim.js bk_kurve 32` bzw. `bk_boden 32`): morgens nach der Absenkung ca. 1–1,5 h schneller warm, kein Überschwingen.
+## Bodenmodus (bodengeführt)
+`{"boden":1}` in `wg_cfg` (Standard 0 = aus, dann reine VL-Heizkurve). Benötigt den RL-Fühler; fehlt er, gilt automatisch die VL-Kurve. Sinnvoll nur bei **kleiner Pumpenstufe** (große Spreizung): Dann zeigt der Rücklauf die Bodentemperatur. Liegt die gemessene Pumpenleistung über `p_boden` (20 W), setzt A den Bodenmodus aus und regelt nach der VL-Heizkurve (Log „Bodenmodus ausgesetzt“).
+
+**Grundidee:** Im Beharrungszustand gleicht der Boden die Raumverluste aus: hA·(Boden − Ti) = UA·(Ti − Ta). Daraus folgt
+- **Boden-Soll** = Raum-Soll + `koeff` × (Raum-Soll − Aussen) + `k_raum` × (Raum-Soll − Innen) + I-Anteil
+  - `koeff` (0,75) = UA/hA, bezogen auf den RL als Bodenwert.
+  - Der I-Anteil (`ki_r` 0,5 K je K·h, max. ±`ri_max` 3 K) gleicht eine dauerhafte Raumabweichung aus. Er läuft nur, solange der Boden nahe an seinem Soll ist (dann stimmt `koeff` nicht); Raum zu warm zählt höchstens mit 0,5 K (Sonne soll ihn nicht leerlaufen lassen).
+- **Boden-Ist** = 10-min-Mittel des RL, frühestens `rl_min` (10 min) nach Pumpenstart (vorher steht noch Wasser aus der Leitung am Fühler). `kb` < 0 hebt den Wert um |`kb`| × Spreizung an (RL ist das kalte Schleifenende).
+- **VL-Soll** = Boden-Soll + `kv` × (Boden-Soll − Raum-Soll) + `kf` × (Boden-Soll − Boden-Ist), begrenzt auf `vl_min`…`vl_max`. Der `kv`-Teil (1,0) ist die Vorsteuerung: Die nötige Spreizung wächst mit der Last.
+
+**Boost (Aufheizen):** Fehlen dem Boden mehr als `b_ein` (3 K) und ist Innen unter Raum-Soll, heizt A mit VL-Soll = Boden-Soll + `b_ue` (12 K) ohne Rampe. Ergibt das `zl_ann` (40 °C) oder mehr, fährt A den Mischer ganz auf („Boost voll“). Bei mildem Wetter wird der Boost so von selbst sanfter.
+- Ende, wenn das Defizit unter `b_aus` (1,5 K) fällt oder Innen den Raum-Soll erreicht.
+- Nach dem Ende per Defizit folgt eine **Bodenmessung**: Mischer zu (RESET), Pumpe läuft `mess_s` (900 s) weiter, danach VL ≈ RL = mittlere Bodentemperatur. Fehlen noch mehr als `b_aus`, geht der Boost mindestens `b_nach` (30 min) weiter.
+- Lernen: Im Boost liegt der RL über dem Boden. Aus jeder Messung nach dem Boost bestimmt A den Anteil a in RL = Boden + a × (VL − Boden) und rechnet ihn beim nächsten Boost heraus (Log „Boost-Korrektur gelernt“, gilt bis zum Script-Neustart).
+
+**Ruhephase (Innen zu warm):** Pumpe aus, Mischer zu. Alle `mess_min` (60 min) eine Bodenmessung (Pumpe `mess_s` an, Mischer bleibt zu). Ist der Boden mehr als `b_ein` unter Soll und Innen nur noch unter Raum-Soll + `ti_aus`, schaltet A die Heizung vorzeitig wieder ein (Log „Boden … ausgekühlt“).
+
+**Anzeige:** Status-Zeile `Boden x (Soll y, RI z) Mess m vor n min`, Zustand `Heizen … Boost`/`Boost voll`/`Bodenmessung`; Datenzeile mit `Boden_Ist;Boden_Soll` am Ende.
+
+**Parameter:** `koeff` 0,75, `kv` 1,0, `kf` 2, `kb` 0, `ki_r` 0,5, `ri_max` 3, `rl_min` 10, `p_boden` 20, `b_ein` 3, `b_aus` 1,5, `b_ue` 12, `b_nach` 30, `mess_min` 60, `mess_s` 900. Der frühere Parameter `spreiz` entfällt.
+
+**Simulator** (Fußbodenmodell): `node sim/sim.js bk_kurve 32` bzw. `bk_boden 32`, mit Sonne `SONNE=6`, mit anderer Pumpenleistung `PUMPE_W=29`. Ergebnis `bk_boden` gegenüber `bk_kurve` (Ta 1 °C, Komfort 16 °C): 2. Tag 08–22 Uhr Innen min 15,0 statt 13,6 °C, Mittel 15,8 statt 14,7 °C, max 16,1 °C.
 
 ## Log und Datensammlung
 Status-Zeile alle 5 min, u. a. mit `VL-5min … Spr … (akt …)`:
 - `VL-5min`: Vorlauf vor `lauf_min` Minuten (Standard 5) – das Wasser, das jetzt als RL zurückkommt.
 - `Spr`: zeitversetzte Spreizung = VL(vor `lauf_min`) − RL(jetzt); `akt`: VL(jetzt) − RL(jetzt).
-- Datenzeile `D;Uhrzeit;Uptime;VL;RL;ZL;Aussen;Innen;VL_Soll;Kurve;Raum_Soll;Pos;Pumpe;Zustand;VL_vor;Spr_zv;Spr_akt;P_Pumpe` alle `dlog_s` Sekunden (Standard 0 = aus; mit UDP-Log z. B. 60). `P_Pumpe` ist die vom Shelly gemessene Leistung am Pumpenausgang in W (zusammen mit `Spr_zv` zur Bewertung der Pumpenstufe). Ältere Logs haben diese Spalte noch nicht; neue Felder kommen immer ans Ende.
+- Datenzeile `D;Uhrzeit;Uptime;VL;RL;ZL;Aussen;Innen;VL_Soll;Kurve;Raum_Soll;Pos;Pumpe;Zustand;VL_vor;Spr_zv;Spr_akt;P_Pumpe;Boden_Ist;Boden_Soll` alle `dlog_s` Sekunden (Standard 0 = aus; mit UDP-Log z. B. 60). `P_Pumpe` ist die vom Shelly gemessene Leistung am Pumpenausgang in W (zusammen mit `Spr_zv` zur Bewertung der Pumpenstufe). `Boden_Ist`/`Boden_Soll` nur im Bodenmodus, sonst `--`. Ältere Logs haben diese Spalte noch nicht; neue Felder kommen immer ans Ende.
 - Dauerhafte Aufzeichnung: `node tools/udp_log.js` auf einem PC starten (Port 4444), in beiden Shellys das UDP-Debug-Log auf `<PC-IP>:4444` stellen; Dateien landen in `logs/udp_JJJJ-MM-TT.txt`.
 
 ### UDP-Log-PC einrichten (Windows)

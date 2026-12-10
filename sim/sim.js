@@ -160,6 +160,7 @@ function makeDevice(name, file) {
 var A = makeDevice("A", "master_A.js");
 A.sw = [false, false];
 A.timeStr = null; // null = keine Uhrzeit
+A.pumpeW = parseFloat(process.env.PUMPE_W || "11.2"); // Pumpenleistung [W]
 A.vc = {};        // virtuelle Komponenten: key -> Wert
 A.vcSets = 0;
 A.periph = { "temperature:100": { addr: "40:38:72:72:0:0:0:49" }, "temperature:101": { addr: "40:78:18:110:0:0:0:2" },
@@ -168,7 +169,7 @@ A.periph = { "temperature:100": { addr: "40:38:72:72:0:0:0:49" }, "temperature:1
 A.idRolle = { 100: "aus", 101: "inn", 102: "vl", 103: "rl", 104: "zl" };
 A.getStatus = function (k) {
   if (k === "switch:0") return { id: 0, output: A.sw[0] };
-  if (k === "switch:1") return { id: 1, output: A.sw[1], apower: A.sw[1] ? 11.2 : 0 };
+  if (k === "switch:1") return { id: 1, output: A.sw[1], apower: A.sw[1] ? A.pumpeW : 0 };
   if (k === "sys") return { time: A.timeStr };
   if (A.vc[k] !== undefined) return { value: A.vc[k] };
   if (k === "voltmeter:100") {
@@ -341,9 +342,9 @@ function setup() {
   }
   if (SZ === "kennlinie") { bodenInit(22, 15, 1, 600); BM.tot = 0.35; A.kvs.wg_cfg = '{"kennlinie":1,"steil":1.0}'; }
   if (SZ === "bk_kurve") { bodenInit(19, 13, 1, 240); A.kvs.wg_cfg = '{"steil":1.2}'; }
-  if (SZ === "bk_boden") { bodenInit(19, 13, 1, 240); A.kvs.wg_cfg = '{"steil":1.2,"boden":1,"spreiz":4,"kf":3}'; }
+  if (SZ === "bk_boden") { bodenInit(19, 13, 1, 240); A.kvs.wg_cfg = '{"steil":1.2,"boden":1}'; }
   if (SZ === "bk_kurve_tot") { bodenInit(19, 13, 1, 240); BM.tot = 0.35; A.kvs.wg_cfg = '{"steil":1.2}'; }
-  if (SZ === "bk_boden_tot") { bodenInit(19, 13, 1, 240); BM.tot = 0.35; A.kvs.wg_cfg = '{"steil":1.2,"boden":1,"spreiz":4,"kf":3}'; }
+  if (SZ === "bk_boden_tot") { bodenInit(19, 13, 1, 240); BM.tot = 0.35; A.kvs.wg_cfg = '{"steil":1.2,"boden":1}'; }
   if (process.env.WG_CFG) A.kvs.wg_cfg = process.env.WG_CFG;
   if (process.env.SONNE) { at(parseFloat(process.env.SONNE) * 3600e3, function () { BM.sonne = 1500; console.log("[SIM] Sonne 1500 W"); });
                            at((parseFloat(process.env.SONNE) + 4) * 3600e3, function () { BM.sonne = 0; console.log("[SIM] Sonne weg"); }); }

@@ -103,11 +103,23 @@ var DEF = {
   ntc_korr: 0,      // NTC: Korrektur (wird addiert) [K]
   dlog_s: 0,        // Datenzeile "D;..." fuer Auswertung alle ... s (0 = aus, z.B. 60 mit UDP-Log)
   lauf_min: 5,      // Laufzeit des Wassers VL -> Boden -> RL [min] fuer zeitversetzte Spreizung (1..10)
-  // Bodenmodus (Kaskade): VL-Soll aus geschaetzter Bodentemperatur (benoetigt RL-Fuehler)
+  // Bodenmodus (bodengefuehrt): Boden-Soll aus Raumbilanz, Boden-Ist aus RL
+  // (nur sinnvoll bei kleiner Pumpenstufe mit grosser Spreizung, benoetigt RL-Fuehler)
   boden: 0,         // 0 = aus (VL-Heizkurve), 1 = an
-  spreiz: 4,        // Spreizung VL-RL im eingeschwungenen Zustand [K] (aus Logs "Spr")
-  kf: 3,            // Verstaerkung: VL-Soll = Kurve + kf * (Boden-Soll - Boden-Ist) [K/K]
-  kb: 0,            // Boden-Ist = RL - kb * Spreizung (0 = Boden gleich RL)
+  koeff: 0.75,      // Boden-Soll = Raum-Soll + koeff * (Raum-Soll - Aussen) + Raumkorrektur
+  kv: 1.0,          // VL-Vorsteuerung = Boden-Soll + kv * (Boden-Soll - Raum-Soll)
+  kf: 2,            // VL-Soll += kf * (Boden-Soll - Boden-Ist) [K/K]
+  kb: 0,            // Boden-Ist = RL - kb * Spreizung (0 = Boden gleich RL; negativ = RL + |kb| * Spr)
+  ki_r: 0.5,        // Raumkorrektur I-Anteil [K Boden je K Raum und Stunde] (nur bei Boden nahe Soll)
+  ri_max: 3,        // Begrenzung Raumkorrektur I-Anteil [K]
+  rl_min: 10,       // RL gilt erst ... min nach Pumpenstart als Bodenwert (stehendes Wasser)
+  p_boden: 20,      // Pumpenleistung darueber -> Bodenmodus aus, VL-Heizkurve [W] (grosse Stufe: RL ~ VL)
+  b_ein: 3,         // Boost ein: Boden-Soll - Boden-Ist ueber ... [K] (und Innen unter Raum-Soll)
+  b_aus: 1.5,       // Boost aus: Boden-Soll - Boden-Ist unter ... [K] -> Bodenmessung
+  b_ue: 12,         // Boost-VL = Boden-Soll + b_ue; ab zl_ann -> Mischer ganz auf [K]
+  b_nach: 30,       // nach Bodenmessung mit Rest-Defizit: Boost mind. ... min weiter
+  mess_min: 60,     // Ruhephase (Innen zu warm): Bodenmessung alle ... min
+  mess_s: 900,      // Dauer Bodenmessung: Mischer zu, Pumpe an, danach VL ~ RL = Bodenmittel [s]
   // Kennlinienfahrt (Messung der Mischer-Kennlinie), Start mit {"kennlinie":1} in wg_cfg
   kennlinie: 0,     // 1 = Kennlinienfahrt starten (danach Key wieder entfernen!)
   kenn_n: 10,       // Anzahl Stufen von 0 bis 100 %
@@ -176,6 +188,15 @@ var frostAktiv = false;
 var trAkt = null;         // aktueller Raum-Soll (fuer Status)
 var kurveVL = null;       // VL aus der Heizkurve (vor Bodenkorrektur)
 var bodenIst = null, bodenSoll = null;   // Bodenmodus (nur wenn aktiv)
+var boost = false, boostVoll = false, boostMin = 0;   // Boost (Aufheizen), voll = Mischer ganz auf
+var boostA = 0;           // gelernt: RL = Boden + boostA * (VL - Boden) im Boost (aus Bodenmessung)
+var boostEnd = null;      // [RL-Mittel, VL] bei Boost-Ende fuer das Lernen von boostA
+var mess = null;          // laufende Bodenmessung { grund, zu, ab }
+var bodenMess = null, bodenMessT = 0;   // letztes gemessenes Bodenmittel
+var bodenRI = 0;          // Raumkorrektur I-Anteil [K]
+var bodenAus = false;     // Bodenmodus wegen grosser Pumpenstufe ausgesetzt
+var pumpAn = 0;           // Zeitpunkt Pumpe EIN
+var RLH = [];             // RL-Werte [t, RL] fuer gleitendes Mittel (max. 12)
 var kenn = null;          // Zustand der Kennlinienfahrt
 var kennGemacht = false;  // Kennlinienfahrt in diesem Script-Lauf schon erledigt
 var innenWarm = false;     // Innen-Abschaltung aktiv
@@ -403,6 +424,7 @@ function setPump(on, warum) {
   var st = Shelly.getComponentStatus("switch:" + OUT_PUMPE);
   var ist = st ? st.output : null;
   if (pumpOn === on && ist === on) return;
+  if (on && pumpOn !== true) pumpAn = now();
   pumpOn = on;
   Shelly.call("Switch.Set", { id: OUT_PUMPE, on: on });
   log("Pumpe " + (on ? "EIN" : "AUS") + " (" + warum + ")");
@@ -591,10 +613,11 @@ function zustand() {
   if (modus === "INIT") return "Start";
   if (modus === "REF") return "Referenzfahrt";
   if (modus === "KENN") return "Kennlinienfahrt " + (kenn ? kenn.schritt : 0) + "/" + CFG.kenn_n;
+  if (mess !== null) return "Bodenmessung";
   if (!heizen) return (V.betrieb === "aus") ? "Aus (Frostschutz bereit)" : (sommer ? "Sommer" : "Innen zu warm");
   if (frostAktiv && (sommer || V.betrieb === "aus")) return "Frostschutz";
   if (val("vl") === null) return "Heizen, VL-Fuehler defekt";
-  return "Heizen " + raumTxt;
+  return "Heizen " + raumTxt + (boost ? (boostVoll ? " Boost voll" : " Boost") : "");
 }
 
 // Anzeige-Komponenten aktualisieren: nur bei Aenderung, max. 1 Aufruf je Takt
@@ -616,6 +639,122 @@ function anzeige() {
     Shelly.call(p[0] === "number" ? "Number.Set" : "Text.Set", { id: parseInt(p[1]), value: v });
     return;
   }
+}
+
+// ---------------------------------------------------------------------
+// Bodenmodus (bodengefuehrt)
+//  Boden-Soll = tr + koeff*(tr - Ta) + k_raum*(tr - Ti) + I-Anteil   (Raumbilanz)
+//  Boden-Ist  = RL-Mittel 10 min (gueltig rl_min nach Pumpenstart), ausser im Boost - kb*Spr
+//  VL-Soll    = Boden-Soll + kv*(Boden-Soll - tr) + kf*(Boden-Soll - Boden-Ist)
+//  Boost      : Defizit > b_ein -> VL = Boden-Soll + b_ue (ab zl_ann: Mischer ganz auf),
+//               Defizit < b_aus -> Bodenmessung (Mischer zu, Pumpe an, mess_s) ->
+//               Rest-Defizit > b_aus: Boost weiter (mind. b_nach min), sonst normal
+//  Ruhephase (Innen zu warm): alle mess_min Bodenmessung; Boden < Soll - b_ein und
+//               Innen unter Raum-Soll + ti_aus -> Heizung wieder ein
+// ---------------------------------------------------------------------
+function rlMerken(t, rl) {
+  var n = [], i;
+  for (i = 0; i < RLH.length; i++) if (t - RLH[i][0] < 900) n.push(RLH[i]);
+  if (n.length >= 12) n = ohneErstes(n);
+  n.push([t, rl]);
+  RLH = n;
+}
+// Mittel der RL-Werte der letzten 10 min, nur Werte ab rl_min nach Pumpenstart
+function rlMittel(t) {
+  var s = 0, n = 0, i, ab = pumpAn + CFG.rl_min * 60;
+  if (!pumpOn || t < ab) return null;
+  for (i = 0; i < RLH.length; i++) {
+    if (RLH[i][0] >= ab && t - RLH[i][0] <= 600) { s += RLH[i][1]; n++; }
+  }
+  return n > 0 ? s / n : null;
+}
+// Bodenmodus nur mit RL-Fuehler und kleiner Pumpenstufe (bei grosser Stufe ist RL ~ VL)
+function bodenAktiv(t, rl) {
+  if (!CFG.boden || rl === null) return false;
+  var sp = Shelly.getComponentStatus("switch:" + OUT_PUMPE);
+  if (pumpOn && sp && typeof sp.apower === "number" && t - pumpAn > 60) {
+    var hoch = sp.apower > CFG.p_boden;
+    if (hoch !== bodenAus) {
+      bodenAus = hoch;
+      log(hoch ? "Pumpe " + r1(sp.apower) + " W > " + CFG.p_boden + " W -> Bodenmodus ausgesetzt, VL-Heizkurve"
+               : "Pumpe " + r1(sp.apower) + " W -> Bodenmodus wieder aktiv");
+    }
+  }
+  return !bodenAus;
+}
+function boostAus(warum) {
+  if (!boost) return;
+  boost = false; boostVoll = false;
+  if (warum !== "") log("Boost Ende: " + warum);
+}
+function messStart(grund, schliessen) {
+  mess = { grund: grund, zu: !schliessen, ab: 0 };
+  log("Bodenmessung (" + grund + "): Mischer zu, Pumpe an, " + CFG.mess_s + " s");
+}
+function messTick(t, vl, rl, tr, ti, trNorm) {
+  if (!mess.zu) { Q = []; integ = 0; uebCnt = 0; enqueue("RESET"); mess.zu = true; return; }
+  if (mess.ab === 0) { if (!txBusy && Q.length === 0 && pumpOn) mess.ab = t; return; }
+  if (t - mess.ab < CFG.mess_s) return;
+  var w = (vl !== null && rl !== null) ? (vl + rl) / 2 : rl;
+  var grund = mess.grund;
+  mess = null;
+  if (w === null) { log("Bodenmessung ohne Messwert"); return; }
+  bodenMess = w; bodenMessT = t;
+  log("Bodenmessung (" + grund + "): VL " + r1(vl) + " RL " + r1(rl) + " -> Boden " + r1(w) + " C (Soll " + r1(bodenSoll) + ")");
+  // Lernen: wie weit lag RL im Boost ueber dem Boden? RL = Boden + a * (VL - Boden)
+  if (grund === "Boost-Ende" && boostEnd !== null && boostEnd[1] - w > 3) {
+    boostA = clamp((boostEnd[0] - w) / (boostEnd[1] - w), 0, 0.6);
+    log("Boost-Korrektur gelernt: RL lag " + r1(boostEnd[0] - w) + " K ueber Boden -> a " + Math.round(boostA * 100) / 100);
+  }
+  boostEnd = null;
+  if (bodenSoll === null) return;
+  if (grund === "Boost-Ende" &&bodenSoll - w > CFG.b_aus && (ti === null || ti < tr)) {
+    boost = true; boostMin = t + CFG.b_nach * 60;
+    log("Boden noch " + r1(bodenSoll - w) + " K unter Soll -> Boost weiter (mind. " + CFG.b_nach + " min)");
+  }
+  if (grund === "Ruhephase" && innenWarm && bodenSoll - w > CFG.b_ein && ti !== null && ti < trNorm + CFG.ti_aus) {
+    innenWarm = false;
+    log("Boden " + r1(w) + " C ausgekuehlt (Soll " + r1(bodenSoll) + ") -> Heizung wieder ein");
+  }
+}
+// liefert VL-Ziel; setzt bodenSoll, bodenIst, boost
+function bodenRegeln(t, dt, tr, ta, ti, vl) {
+  var eR = (ti !== null) ? tr - ti : 0;
+  bodenSoll = tr + CFG.koeff * (tr - ta) + CFG.k_raum * eR + bodenRI;
+  var rlM = rlMittel(t);
+  bodenIst = null;
+  if (rlM !== null && mess === null) {
+    var vlA = vlVor(CFG.lauf_min);
+    var spr = (vlA !== null) ? vlA - rlM : ((vl !== null) ? vl - rlM : 0);
+    if (spr < 0) spr = 0;
+    if (!boost) bodenIst = rlM - CFG.kb * spr;
+    else if (boostA > 0 && vl !== null && vl > rlM) bodenIst = (rlM - boostA * vl) / (1 - boostA);
+    else bodenIst = rlM;
+  } else if (!pumpOn && bodenMess !== null) bodenIst = bodenMess;   // Ruhephase: letzte Messung (Anzeige)
+  var def = (bodenIst !== null && pumpOn) ? bodenSoll - bodenIst : null;
+  var tiOk = (ti === null || ti < tr);
+  if (!heizen || mess !== null) boostAus(heizen ? "" : "keine Heizung");
+  else if (!boost && def !== null && def > CFG.b_ein && tiOk) {
+    boost = true; boostMin = 0;
+    log("Boost: Boden " + r1(bodenIst) + " C, " + r1(def) + " K unter Soll " + r1(bodenSoll));
+  } else if (boost && !tiOk) boostAus("Innen " + r1(ti) + " C hat Raum-Soll erreicht");
+  else if (boost && def !== null && def < CFG.b_aus && t >= boostMin) {
+    boostAus("Boden " + r1(bodenIst) + " C nahe Soll " + r1(bodenSoll));
+    boostEnd = (vl !== null) ? [rlM, vl] : null;
+    messStart("Boost-Ende", true);
+  }
+  // Raumkorrektur I-Anteil: nur wenn der Boden sein Soll erreicht hat (dann stimmt koeff nicht)
+  if (heizen && !boost && mess === null && def !== null && ti !== null && Math.abs(def) < CFG.b_aus) {
+    bodenRI = clamp(bodenRI + CFG.ki_r * clamp(tr - ti, -0.5, 2) * dt / 3600, -CFG.ri_max, CFG.ri_max);
+  }
+  if (boost) {
+    var vb = bodenSoll + CFG.b_ue;
+    boostVoll = vb >= CFG.zl_ann;
+    return clamp(vb, CFG.vl_min, CFG.vl_max);
+  }
+  var z = bodenSoll + CFG.kv * (bodenSoll - tr);
+  if (def !== null) z += CFG.kf * def;
+  return clamp(z, CFG.vl_min, CFG.vl_max);
 }
 
 // ---------------------------------------------------------------------
@@ -660,24 +799,21 @@ function regeln(dt) {
   if (ti !== null) kurve += CFG.k_raum * (tr - ti);
   kurve = clamp(kurve, CFG.vl_min, CFG.vl_max);
   var ziel = kurve;
-  // Bodenmodus: Boden-Soll = Kurve - Spreizung; Boden-Ist aus RL (und Spreizung).
-  // Boden weit unter Soll -> VL-Soll bis vl_max (Mischer voll auf), nahe Soll ->
-  // gleitend auf die Kurve, Boden zu warm -> VL-Soll sinkt bis vl_min (Mischer zu).
-  bodenIst = null; bodenSoll = null;
-  if (CFG.boden && rl !== null && pumpOn && modus === "RUN") {
-    var vlA = vlVor(CFG.lauf_min);
-    var spr = (vlA !== null) ? vlA - rl : ((vl !== null) ? vl - rl : 0);
-    if (spr < 0) spr = 0;
-    bodenIst = rl - CFG.kb * spr;
-    bodenSoll = kurve - CFG.spreiz;
-    ziel = clamp(kurve + CFG.kf * (bodenSoll - bodenIst), CFG.vl_min, CFG.vl_max);
-  }
+  if (pumpOn && rl !== null) rlMerken(t, rl);
+  var bAktiv = bodenAktiv(t, rl);
+  if (bAktiv) ziel = bodenRegeln(t, dt, tr, ta, ti, vl);
+  else { bodenIst = null; bodenSoll = null; boostAus(""); if (mess !== null) { mess = null; log("Bodenmessung abgebrochen"); } }
   kurveVL = kurve;
   vlZiel = ziel;
-  // Rampenbegrenzung nur nach oben (gegen Schwingen/Ueberschwingen)
-  if (vlSoll === null) vlSoll = (vl !== null && vl < ziel) ? vl : ziel;
+  // Rampenbegrenzung nur nach oben (gegen Schwingen/Ueberschwingen), nicht im Boost
+  if (vlSoll === null || boost) vlSoll = (vlSoll === null && !boost && vl !== null && vl < ziel) ? vl : ziel;
   else if (ziel > vlSoll) { vlSoll = vlSoll + CFG.rampe * dt / 60; if (vlSoll > ziel) vlSoll = ziel; }
   else vlSoll = ziel;
+  // Ruhephase wegen Innen zu warm: Boden regelmaessig messen (Pumpe an, Mischer zu)
+  var pause = !heizen && innenWarm && !sommer && !aus;
+  if (mess !== null && !pause && (mess.grund === "Ruhephase" || !heizen)) { mess = null; log("Bodenmessung abgebrochen"); }
+  if (bAktiv && pause && mess === null && modus === "RUN" && zuGefahren && !txBusy && Q.length === 0 &&
+      t - lastPumpRun >= CFG.mess_min * 60) messStart("Ruhephase", false);
 
   // Pumpe
   if (modus === "REF") setPump(true, "Referenzfahrt");
@@ -688,12 +824,19 @@ function regeln(dt) {
       kickBis = t + CFG.kick_s;
       log("Pumpenkick " + CFG.kick_s + " s");
     }
-    if (kickBis > 0 && t < kickBis) setPump(true, "Pumpenkick");
+    if (mess !== null) setPump(true, "Bodenmessung");
+    else if (kickBis > 0 && t < kickBis) setPump(true, "Pumpenkick");
     else { kickBis = 0; setPump(false, ruheTxt); }
   }
   if (pumpOn) lastPumpRun = t;
 
   if (modus !== "RUN") return;
+
+  // Bodenmessung: Mischer zu, Pumpe an, nach mess_s Bodenmittel ablesen
+  if (mess !== null) {
+    messTick(t, vl, rl, tr, ti, trNorm);
+    if (mess !== null && heizen) return;
+  }
 
   // Ruhephase (Sommer / Aus / Innen zu warm): Mischer einmal komplett zu.
   // Danach ist der Mischer sicher zu: A sendet keine Heartbeats, B pausiert den Watchdog.
@@ -711,6 +854,17 @@ function regeln(dt) {
   if (vlWarn) { vlWarn = false; log("Vorlauffuehler wieder da: Mischerregelung aktiv"); }
 
   if (txBusy || Q.length > 0) return;   // erst laufende Sequenz abwarten
+
+  // Boost voll: Mischer ganz auf statt Regelung (Zulauf liefert max. ca. zl_ann)
+  if (boost && boostVoll) {
+    integ = 0; uebCnt = 0;
+    if (pos < 100) {
+      var nA = Math.floor((100 - pos) / 100 * CFG.lauf_s / 10) + 1, k;
+      log("Boost: Mischer ganz AUF (" + nA + "x 10 s)");
+      for (k = 0; k < nA; k++) enqueue("AUF_G");
+    }
+    return;
+  }
 
   // PI-Regler mit Totband, Ausgabe als Impulse
   var e = vlSoll - vl;
@@ -774,8 +928,9 @@ function vlVor(min) {
 function diff(a, b) { return (a === null || a === undefined || b === null || b === undefined) ? null : a - b; }
 
 // Maschinenlesbare Datenzeile fuer die Auswertung (Semikolon-getrennt):
-// D;Uhrzeit;Uptime_s;VL;RL;ZL;Aussen;Innen;VL_Soll;Kurve;Raum_Soll;Pos;Pumpe;Zustand;VL_vor;Spr_zv;Spr_akt;P_Pumpe
+// D;Uhrzeit;Uptime_s;VL;RL;ZL;Aussen;Innen;VL_Soll;Kurve;Raum_Soll;Pos;Pumpe;Zustand;VL_vor;Spr_zv;Spr_akt;P_Pumpe;Boden_Ist;Boden_Soll
 // P_Pumpe = gemessene Leistung am Pumpenausgang [W] (apower von switch:OUT_PUMPE, "--" wenn nicht verfuegbar)
+// Boden_Ist/Boden_Soll nur im Bodenmodus, sonst "--"
 var lastDlog = 0;
 function datenLog(t) {
   var sys = Shelly.getComponentStatus("sys");
@@ -784,7 +939,7 @@ function datenLog(t) {
     r1(M.vl) + ";" + r1(M.rl) + ";" + r1(M.zl) + ";" + r1(M.ta) + ";" + r1(M.ti) + ";" +
     r1(vlSoll) + ";" + r1(vlZiel) + ";" + r1(trAkt) + ";" + r1(pos) + ";" + (pumpOn ? 1 : 0) + ";" + zustand() + ";" +
     r1(vlVor(CFG.lauf_min)) + ";" + r1(diff(vlVor(CFG.lauf_min), M.rl)) + ";" + r1(diff(M.vl, M.rl)) + ";" +
-    r1(sp ? sp.apower : null));
+    r1(sp ? sp.apower : null) + ";" + r1(bodenIst) + ";" + r1(bodenSoll));
 }
 
 // ---------------------------------------------------------------------
@@ -841,7 +996,9 @@ function kennTick(t) {
 function statusLog() {
   log("Status: " + zustand() +
     " | VL " + r1(M.vl) + " (Soll " + r1(vlSoll) + ", Kurve " + r1(kurveVL) + ")" +
-    (bodenIst !== null ? " Boden " + r1(bodenIst) + " (Soll " + r1(bodenSoll) + ")" : "") +
+    (bodenSoll !== null ? " Boden " + r1(bodenIst) + " (Soll " + r1(bodenSoll) + ", RI " + r1(bodenRI) + ")" +
+      (bodenMess !== null ? " Mess " + r1(bodenMess) + " vor " + Math.round((now() - bodenMessT) / 60) + " min" : "") : "") +
+    (bodenAus ? " Bodenmodus ausgesetzt (Pumpe)" : "") +
     " RL " + r1(M.rl) + " ZL " + r1(M.zl) +
     " | VL-" + CFG.lauf_min + "min " + r1(vlVor(CFG.lauf_min)) + " Spr " + r1(diff(vlVor(CFG.lauf_min), M.rl)) +
     " (akt " + r1(diff(M.vl, M.rl)) + ")" +
@@ -865,7 +1022,7 @@ function tick() {
     regeln(dt);
     loadSim();
   }
-  if (modus === "RUN" && heizen && CFG.reref_h > 0 && !txBusy && Q.length === 0 &&
+  if (modus === "RUN" && heizen && mess === null && CFG.reref_h > 0 && !txBusy && Q.length === 0 &&
       val("vl") !== null && t - lastRef >= CFG.reref_h * 3600) {
     startRef(pos);
   }

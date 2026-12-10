@@ -15,13 +15,21 @@ Stand: 12/2026.
 
 - **VL-Fühler:** Anlegefühler auf **Verbundrohr** 28 mm (Kunststoff/Alu), leitet die Wärme schlecht. Aus den Logs vom 08./09.12.2026 geschätzte Zeitkonstante **τ ≈ 1,5 min**. Das ist der Hauptbeitrag zur Verzögerung bei Stellbefehlen in gleicher Richtung.
 - Nach einem **Richtungswechsel** des Mischers blieb der VL dagegen 5–6 min flach. Das erklärt der Fühler nicht; vermutet wird Umkehrspiel im Mischerantrieb oder eine flache Zone der Kennlinie (noch nicht durch einen Test bestätigt).
-- **RL-Fühler:** Anlegefühler auf **Kupfer**, ca. 20 cm vor dem Mischer. Er rauscht deutlich (ca. ±1 K); die Ursache ist nicht die Montage.
+- **RL-Fühler:** Anlegefühler auf **Kupfer**, ca. 30 cm vor dem Mischer. Messrauschen ca. 0,15 K (10-min-Mittel glatt), der Wert ist verlässlich.
 - Mögliche Verbesserung am VL-Fühler: Wärmeleitpaste, festes Spannband, Dämmung über dem Fühler; besser auf einem Metallteil (Mischerausgang, Messing-Fitting) oder in einer Tauchhülse. Dann ist ein kürzeres `int_s` möglich.
 
 ## Pumpe
 
-- Früher eine Pumpe mit ca. **70 W**. Ersetzt durch die Hocheffizienzpumpe **HST EP 25-60**, aktuell **11 W**, einstellbar bis ca. **30 W**.
-- Seit dem Wechsel ist der Volumenstrom kleiner: größere Spreizung (tags 8–11 K beobachtet) und weniger Wärmeleistung. Reicht die Leistung nicht, zuerst die Pumpenstufe erhöhen (Ziel: Spreizung tags ca. 5–7 K).
+- Früher eine Pumpe mit ca. **70 W**. Ersetzt durch die Hocheffizienzpumpe **HST EP 25-60**, feste Stufen **11 W**, ca. 12 W, **29 W** und ca. **40 W** (nichts dazwischen).
+- Seit dem Wechsel ist der Volumenstrom kleiner: größere Spreizung (tags 8–11 K beobachtet) und weniger Wärmeleistung.
+- Messung 10.12.2026: 29 W ergibt ca. 4–5-fachen Volumenstrom, Spreizung nur 1,4–1,9 K, ca. 25 % mehr Wärme bei gleichem VL und ruhigere Regelung. 11 W: Spreizung 5–9 K, der RL zeigt die Bodentemperatur (am Schleifenende) und reagiert auf einen VL-Sprung erst nach ca. 12–15 min, danach ca. 1,2 K/h.
+- Für den **Bodenmodus** (`boden` 1) die Pumpe auf **11 W** lassen; bei über `p_boden` (20 W) regelt A automatisch nach der VL-Heizkurve.
+
+## Boden
+
+- **Belag:** Feinsteinzeug-Fliesen, keine Oberflächengrenze relevant; 40 °C VL unkritisch.
+- **Unterseite:** Estrich nach unten gedämmt, darunter Garage (im Winter über 10 °C) und beheizte Einliegerwohnung → kein Wärmeverlust nach unten.
+- Bodenmittel messbar: Mischer zu, Pumpe ca. 15 min an → VL ≈ RL (z. B. 10.12.2026 02:00–02:42: VL 17,4–17,7, RL 17,2–17,5).
 
 ## Parameter und Versuche
 

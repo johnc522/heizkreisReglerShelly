@@ -37,7 +37,7 @@ Hardware: 2× Shelly 2PM Gen3 (A im Switch-Modus mit Shelly Plus Add-on, B im Co
 - Heizkurve mit Raumkorrektur, Komfort-/Absenkzeiten, Betriebsarten Automatik / Komfort / Absenkung / Aus
 - Sommerabschaltung, Frostschutz, Pumpenkick
 - Innen-Abschaltung bei zu warmem Raum
-- Optionaler Bodenmodus (Kaskade über die Rücklauf-/Bodentemperatur)
+- Optionaler bodengeführter Modus (Boden-Soll aus Raumbilanz, Boost beim Aufheizen, Bodenmessung bei geschlossenem Mischer)
 - Täglicher Referenzlauf des Mischers, Plausibilitätsprüfung der Mischerposition über VL/RL/ZL
 - Fehlertoleranz bei Fühlern (Ausreißer, Ausfall, DS18B20-Einschaltwert 85 °C)
 - Bedienung über virtuelle Komponenten auf der Geräteseite bzw. in der Shelly-App
