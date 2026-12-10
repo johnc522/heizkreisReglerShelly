@@ -61,11 +61,22 @@ Hardware: 2× Shelly 2PM Gen3 (A im Switch-Modus mit Shelly Plus Add-on, B im Co
 
 ## Schnellstart
 
-Hochgeladen wird jeweils die kommentarfreie Fassung aus `upload/`: `node tools/strip.js master_A.js` (bzw. `slave_B.js`) erzeugt sie. Das ungekürzte `master_A.js` (~51 kB) kürzt der Shelly beim Speichern ab (`SyntaxError: Got EOF`), außerdem hält mJS den Quelltext im RAM.
+### Script hochladen
 
-1. **Shelly B**: Profil Cover, Laufzeit 150 s, Eingang „detached“ / Schalter. `slave_B.js` als Script anlegen, „Run on startup“ aktivieren, starten.
-2. **Shelly A**: Plus Add-on mit Fühlern anschließen. `master_A.js` als Script anlegen, „Run on startup“ aktivieren, starten.
-3. Im Log von A die Fühleradressen ablesen (`Gefunden: temperature:10x addr ...`) und im Block `SENS` von `master_A.js` eintragen.
+Auf den Shelly kommt **nicht** die kommentierte Quelle, sondern eine Fassung ohne Kommentare. Das vollständige `master_A.js` (~51 kB) schneidet der Shelly beim Speichern ab (`Uncaught SyntaxError: Got EOF expected '}'`), außerdem hält mJS den Quelltext im RAM. Die Upload-Fassung liegt nicht im Repository, sie wird lokal erzeugt (Node.js nötig):
+
+```
+node tools/strip.js master_A.js
+node tools/strip.js slave_B.js
+```
+
+Das schreibt `upload/master_A.js` (~31 kB) und `upload/slave_B.js`. Deren Inhalt in der Web-UI des Shelly ins Script einfügen und speichern. Eigene Anpassungen (z. B. Fühleradressen im Block `SENS`) immer in der Quelle machen und danach neu erzeugen. Speicher prüfen: `http://<IP>/rpc/Script.GetStatus?id=<n>` (die Nummer liefert `/rpc/Script.List`). Nach einigen Stunden Betrieb sollten noch mindestens ~4 kB Abstand zwischen `mem_peak` und `mem_used + mem_free` liegen.
+
+### Einrichtung
+
+1. **Shelly B**: Profil Cover, Laufzeit 150 s, Eingang „detached“ / Schalter. Script anlegen, Inhalt von `upload/slave_B.js` einfügen, „Run on startup“ aktivieren, starten.
+2. **Shelly A**: Plus Add-on mit Fühlern anschließen. Script anlegen, Inhalt von `upload/master_A.js` einfügen, „Run on startup“ aktivieren, starten.
+3. Im Log von A die Fühleradressen ablesen (`Gefunden: temperature:10x addr ...`), im Block `SENS` von `master_A.js` eintragen, Upload-Fassung neu erzeugen und erneut einfügen.
 4. Optional `setup_virtual.js` auf A einmal ausführen (Bedienung über die Geräteseite), danach löschen.
 
 Die Details stehen in der [ausführlichen Doku](wintergarten_heizung_README.md).

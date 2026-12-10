@@ -104,14 +104,14 @@ Ungültige/gemischte Sequenzen werden verworfen und geloggt. A sendet strikt ser
 2. Open-Ausgang O1 = Mischer **AUF**, Close-Ausgang O2 = Mischer **ZU** (bei Bedarf „Richtung tauschen“).
 3. Cover-Eingangsmodus **detached (getrennt)**; Eingang SW1 (input:0) Typ **Schalter** (nicht Taster).
 4. Hinderniserkennung/Überlastschutz durch Leistung aus bzw. großzügig.
-5. Script `slave_B.js` anlegen, speichern, **„Run on startup“** aktivieren, starten.
+5. Script anlegen, Inhalt von `upload/slave_B.js` einfügen, speichern, **„Run on startup“** aktivieren, starten.
 
 ## Einrichtung Shelly A (Master)
 1. Plus Add-on: DS18B20 (Vorlauf, Rücklauf, Innen; Zulauf wird nicht angeschlossen) am gemeinsamen 1-Wire-Bus, Peripherie-Komponenten temperature:100…104 anlegen. Außen-NTC am Analogeingang, Peripherie `voltmeter:100` anlegen (siehe „Verdrahtung“).
 2. switch:0 = Signal zu SW1 von B, switch:1 = Pumpe (änderbar über `OUT_IMPULS` / `OUT_PUMPE` in `master_A.js`). Beide Ausgänge **ohne** Auto-Aus/Auto-Ein-Timer, Einschaltzustand nach Stromausfall „aus“.
-3. Script `master_A.js` anlegen, speichern, **„Run on startup“** aktivieren, starten.
+3. Script anlegen, Inhalt von `upload/master_A.js` einfügen, speichern, **„Run on startup“** aktivieren, starten.
 
-**Upload-Fassung:** Nicht die kommentierte Quelle einfügen, sondern `upload/master_A.js` (bzw. `upload/slave_B.js`). Erzeugen mit `node tools/strip.js master_A.js`; das entfernt Kommentare, Einrückung und Leerzeilen (51 → 31 kB). Grund: Der Shelly kürzt sehr große Scripts beim Speichern (Fehler `Uncaught SyntaxError: Got EOF expected '}'`), und mJS hält den Quelltext im RAM. Nach jeder Änderung an der Quelle neu erzeugen.
+**Upload-Fassung:** Nicht die kommentierte Quelle einfügen, sondern `upload/master_A.js` (bzw. `upload/slave_B.js`). Erzeugen mit `node tools/strip.js master_A.js`; das entfernt Kommentare, Einrückung und Leerzeilen (51 → 31 kB). Grund: Der Shelly kürzt sehr große Scripts beim Speichern (Fehler `Uncaught SyntaxError: Got EOF expected '}'`), und mJS hält den Quelltext im RAM. Nach jeder Änderung an der Quelle neu erzeugen. `upload/` ist nicht im Repository (`.gitignore`), weil eine eingecheckte Kopie unbemerkt veralten könnte.
 
 ## Fühler zuordnen (Block `SENS`)
 Beim Start loggt A alle gefundenen Fühler: `Gefunden: temperature:101 addr 40:78:18:110:0:0:0:2 = 21.3 C`.
