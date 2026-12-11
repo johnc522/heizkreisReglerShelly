@@ -80,6 +80,10 @@ var DEF = {
   ki: 0.1,          // I-Anteil [s je K*min] (klein: VL-Fuehler auf Verbundrohr reagiert traege)
   i_max: 20,        // Begrenzung Integrator [K*min]
   tb: 1.0,          // Totband [K]
+  fein_min: 45,     // Feinbereich Mischer [%]: hier wirkt der Mischer stark (1 K VL je 1 %) ...
+  fein_max: 85,     // ... dort nur 2-s-Schritte, ausser die Abweichung ist groesser als g_fein
+  g_fein: 15,       // 10-s-Schritt im Feinbereich erst ab dieser Stellgroesse [K]
+  trend: 1.0,       // VL laeuft schon um >= trend K je Intervall aufs Soll zu -> kein Impuls (Totzeit) [K]
   rampe: 0.5,       // max. Anstieg Vorlauf-Soll [K/min]
   int_s: 60,        // Regelintervall [s] (60: Fuehler braucht Zeit, die Mischerbewegung zu sehen)
   hb_s: 600,        // Heartbeat an B spaetestens alle ... [s] (deutlich unter Watchdog 30 min)
@@ -877,12 +881,18 @@ function regeln(dt) {
   var e = vlSoll - vl;
   if (Math.abs(e) <= CFG.tb) { uebCnt = 0; return; }
   var anEndlage = (e > 0 && pos >= 100) || (e < 0 && pos <= 0);
+  // Totzeit: Wirkung eines Impulses kommt erst nach 10-20 min voll an. Bewegt sich der VL
+  // schon deutlich aufs Soll zu, abwarten (auch kein I-Anteil, sonst Ueberschwingen)
+  var vT = vlVor(Math.round(CFG.int_s / 60));
+  var tr1 = (vT !== null && vT !== undefined) ? vl - vT : 0;
+  if ((e > 0 && tr1 >= CFG.trend) || (e < 0 && -tr1 >= CFG.trend)) return;
   if (!anEndlage) integ = clamp(integ + e * dt / 60, -CFG.i_max, CFG.i_max);
   var mv = CFG.kp * e + CFG.ki * integ;
   if (mv * e <= 0) return;              // I-Anteil arbeitet gegen Abweichung -> warten
   var a = Math.abs(mv);
   var code = null;
-  if (a >= 8 && !anEndlage) code = (e > 0) ? "AUF_G" : "ZU_G";
+  var fein = pos >= CFG.fein_min && pos <= CFG.fein_max;
+  if (a >= (fein ? CFG.g_fein : 8) && !anEndlage) code = (e > 0) ? "AUF_G" : "ZU_G";
   else if (a >= 1.5) code = (e > 0) ? "AUF_K" : "ZU_K";
   if (code === null) return;
   // An der Endlage max. 3 kleine Schritte weiter (Auf-/Zudruecken = Re-Referenz),
