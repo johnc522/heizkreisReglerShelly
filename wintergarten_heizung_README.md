@@ -167,7 +167,7 @@ Setzen per Hilfsscript (`Shelly.call("KVS.Set", …)`) oder im Browser per RPC: 
 - IDs und Zuordnung stehen im Block `VK` von `master_A.js`. Falls `setup_virtual.js` Fehler meldet (Firmware-abhängig), Komponenten von Hand in der Web-UI mit genau diesen Typen und IDs anlegen; bei der Betriebsart die Optionen exakt `auto`, `komfort`, `absenkung`, `aus` nennen.
 
 ## Tischtest: Fühlerwerte simulieren (KVS `wg_sim`)
-Key `wg_sim` überschreibt einzelne Fühler, z. B. `{"aus":25}` (Sommerbetrieb), `{"aus":0,"inn":3}` (Frostschutz), `{"vl":null}` (Vorlauffühler ausgefallen), `{"vl":45}` (zu warm → Mischer fährt ZU). Wird alle 30 s gelesen; Status-Log zeigt `TISCHTEST {...}`. Große Sprünge (> 10 K) werden wie echte Ausreißer erst nach 5 Zyklen (~2,5 min) übernommen. **Key vor dem Einbau löschen!**
+Key `wg_sim` überschreibt einzelne Fühler, z. B. `{"aus":25}` (Sommerbetrieb), `{"aus":0,"inn":3}` (Frostschutz), `{"vl":null}` (Vorlauffühler ausgefallen), `{"vl":45}` (zu warm → Mischer fährt ZU). Wird alle 30 s gelesen; Status-Log zeigt `TISCHTEST {...}`. Große Sprünge (> 10 K) werden wie echte Ausreißer erst übernommen, wenn die zweite Messung dazu passt. **Key vor dem Einbau löschen!**
 
 ## Verhalten (Kurz)
 - Start A: 30 s warten (B muss bereit sein), Pumpe an, RESET (Mischer zu, 155 s) → Position 0 %, Startposition aus RL/ZL schätzen, auffahren, dann PI-Regelung alle 30 s (Totband 1 K, Soll-Rampe 0,5 K/min bei steigendem Kurven-Soll).
@@ -177,7 +177,7 @@ Key `wg_sim` überschreibt einzelne Fühler, z. B. `{"aus":25}` (Sommerbetrieb),
 - Komfort/Absenkung nach Uhrzeit bzw. nach Betriebsart (virtuelle Komponenten); ohne Uhrzeit (kein NTP) Raum-Soll `tr_std`.
 - Sommer (Außen > `heizgr` 14 °C, Hysterese 1 K): Pumpe aus, Mischer zu, Pumpenkick 60 s nach 168 h.
 - Frostschutz: Außen < 2 °C oder Innen < 5 °C → Heizbetrieb, Pumpe an; im Sommer bzw. bei Betriebsart „Aus“ mit Raum-Soll `tr_frost` (8 °C).
-- Fühlerfehler: Ausreißer/ungültige Werte verworfen (ungültig: kein Wert, unter −40 °C, über `max` aus `SENS` – Innen/Außen 50 °C, sonst 120 °C; fängt den DS18B20-Einschaltwert 85 °C ab), letzter gültiger Wert; Defekt-Meldung nach 5 Fehlern in Folge. Ohne Innenfühler keine Raumkorrektur, ohne Außenfühler `ta_ers`, ohne Vorlauffühler keine Mischerregelung (Pumpe an, Heartbeat).
+- Fühlerfehler: Ausreißer (Sprung > `sprung`, 10 K) werden verworfen, außer die nächste Messung bestätigt den neuen Wert (echter schneller Anstieg, z. B. Mischer öffnet nach der Bodenmessung; 85,0 °C zählt nie als Bestätigung), spätestens der 5. Sprung in Folge gilt. Ungültige Werte verworfen (ungültig: kein Wert, unter −40 °C, über `max` aus `SENS` – Innen/Außen 50 °C, sonst 120 °C; fängt den DS18B20-Einschaltwert 85 °C ab), letzter gültiger Wert; Defekt-Meldung nach 5 Fehlern in Folge. Ohne Innenfühler keine Raumkorrektur, ohne Außenfühler `ta_ers`, ohne Vorlauffühler keine Mischerregelung (Pumpe an, Heartbeat).
 - Re-Referenz alle 24 h (zufahren, zurück auf alte Position); an Endlagen max. 3 Schritte Auf-/Zudrücken.
 - Heartbeat an B spätestens alle `hb_s` (5 min); B fährt nach 30 min ohne gültige Sequenz ZU und bleibt dort, bis wieder gültige Impulse kommen.
 - Ruhephase (Sommer, Betriebsart Aus, Innen zu warm): Pumpe aus, Mischer per RESET komplett zu.
@@ -195,7 +195,7 @@ Key `wg_sim` überschreibt einzelne Fühler, z. B. `{"aus":25}` (Sommerbetrieb),
   - `koeff` (0,75) = UA/hA, bezogen auf den RL als Bodenwert.
   - Der I-Anteil (`ki_r` 0,5 K je K·h, max. ±`ri_max` 3 K) gleicht eine dauerhafte Raumabweichung aus. Er läuft nur, solange der Boden nahe an seinem Soll ist (dann stimmt `koeff` nicht); Raum zu warm zählt höchstens mit 0,5 K (Sonne soll ihn nicht leerlaufen lassen).
 - **Boden-Ist** = 10-min-Mittel des RL, frühestens `rl_min` (10 min) nach Pumpenstart (vorher steht noch Wasser aus der Leitung am Fühler). `kb` < 0 hebt den Wert um |`kb`| × Spreizung an (RL ist das kalte Schleifenende).
-- **VL-Soll** = Boden-Soll + `kv` × (Boden-Soll − Raum-Soll) + `kf` × (Boden-Soll − Boden-Ist), begrenzt auf `vl_min`…`vl_max`. Der `kv`-Teil (1,0) ist die Vorsteuerung: Die nötige Spreizung wächst mit der Last.
+- **VL-Soll** = Boden-Soll + `kv` × (Boden-Soll − Raum-Soll) + `kf` × (Boden-Soll − Boden-Ist), begrenzt auf `vl_min`…`vl_max`. Der `kv`-Teil (1,0) ist die Vorsteuerung: Die nötige Spreizung wächst mit der Last. Liegt Innen über Raum-Soll (Sonne), wird `kv` linear ausgeblendet und ist bei 1 K darüber null; dann hält A nur noch das Boden-Soll und lädt den Boden nicht zusätzlich.
 
 **Boost (Aufheizen):** Fehlen dem Boden mehr als `b_ein` (3 K) und ist Innen unter Raum-Soll, heizt A mit VL-Soll = Boden-Soll + `b_ue` (12 K) ohne Rampe. Ergibt das `zl_ann` (40 °C) oder mehr, fährt A den Mischer ganz auf („Boost voll“). Bei mildem Wetter wird der Boost so von selbst sanfter.
 - Ende, wenn das Defizit unter `b_aus` (1,5 K) fällt oder Innen den Raum-Soll erreicht.

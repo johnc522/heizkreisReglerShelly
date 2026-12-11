@@ -329,7 +329,7 @@ function mapSensors(wiederholt, cb) {
     }
     for (r in SENS) {
       s = SENS[r];
-      if (!wiederholt) F[r] = { last: null, err: 0, jump: 0, defekt: false };
+      if (!wiederholt) F[r] = { last: null, err: 0, jump: 0, cand: null, defekt: false };
       if (!s.aktiv) {
         if (!wiederholt) log("Fuehler " + s.name + " nicht aktiv (SENS.aktiv = false) -> ignoriert");
         continue;
@@ -365,7 +365,9 @@ function mapSensors(wiederholt, cb) {
 // Fuehler lesen mit Fehlertoleranz
 //  - ungueltig: null, unter -40 C oder ueber SENS[..].max (Innen/Aussen 50 C, sonst 120 C)
 //    -> faengt auch den DS18B20-Einschaltwert 85 C an Innen/Aussen ab
-//  - Ausreisser: Sprung > CFG.sprung (nach 5 gleichen Spruengen akzeptiert)
+//  - Ausreisser: Sprung > CFG.sprung wird verworfen, ausser der Wert passt zum zuletzt
+//    verworfenen (zwei passende Messungen = echter Anstieg, z.B. Mischer nach Bodenmessung
+//    geoeffnet); spaetestens der 5. Sprung in Folge wird akzeptiert
 //  - bis zu 4 Fehler: letzter gueltiger Wert; ab 5 Fehlern in Folge: defekt (null)
 // ---------------------------------------------------------------------
 // Natuerlicher Logarithmus (falls Math.log auf dem Shelly fehlt):
@@ -401,13 +403,16 @@ function readS(r) {
     if (f.err === 5) { f.defekt = true; log("FEHLER: Fuehler " + SENS[r].name + " defekt (5 Fehler in Folge)"); }
     return f.defekt ? null : f.last;
   }
-  if (f.last !== null && Math.abs(v - f.last) > CFG.sprung && f.jump < 4) {
+  if (f.last !== null && Math.abs(v - f.last) > CFG.sprung && f.jump < 4 &&
+      (f.cand === null || Math.abs(v - f.cand) > CFG.sprung || v === 85)) {   // 85 = DS18B20-Einschaltwert
     f.jump++;
+    f.cand = v;
     log("Ausreisser " + SENS[r].name + ": " + r1(v) + " C verworfen (letzter " + r1(f.last) + ")");
     return f.last;
   }
   if (f.defekt) log("Fuehler " + SENS[r].name + " wieder OK");
   f.jump = 0;
+  f.cand = null;
   f.err = 0;
   f.defekt = false;
   f.last = v;
@@ -752,7 +757,9 @@ function bodenRegeln(t, dt, tr, ta, ti, vl) {
     boostVoll = vb >= CFG.zl_ann;
     return clamp(vb, CFG.vl_min, CFG.vl_max);
   }
-  var z = bodenSoll + CFG.kv * (bodenSoll - tr);
+  // Vorsteuerung kv nur bis Raum-Soll: Raum 0..1 K zu warm (Sonne) -> kv linear auf 0, nur Boden-Soll halten
+  var kvF = (ti !== null && ti > tr) ? clamp(1 - (ti - tr), 0, 1) : 1;
+  var z = bodenSoll + kvF * CFG.kv * (bodenSoll - tr);
   if (def !== null) z += CFG.kf * def;
   return clamp(z, CFG.vl_min, CFG.vl_max);
 }
