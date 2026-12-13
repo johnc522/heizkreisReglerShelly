@@ -177,7 +177,7 @@ Key `wg_sim` überschreibt einzelne Fühler, z. B. `{"aus":25}` (Sommerbetrieb),
 - Heizkurve: VL-Soll = Raum-Soll + Steilheit × (Raum-Soll − Außen) + Offset + k_raum × (Raum-Soll − Innen), begrenzt 20…55 °C.
 - Komfort/Absenkung nach Uhrzeit bzw. nach Betriebsart (virtuelle Komponenten); ohne Uhrzeit (kein NTP) Raum-Soll `tr_std`.
 - Sommer (Außen > `heizgr` 14 °C, Hysterese 1 K): Pumpe aus, Mischer zu, Pumpenkick 60 s nach 168 h.
-- Frostschutz: Außen < 2 °C oder Innen < 5 °C → Heizbetrieb, Pumpe an; im Sommer bzw. bei Betriebsart „Aus“ mit Raum-Soll `tr_frost` (8 °C).
+- Frostschutz: Außen < 2 °C oder Innen < 5 °C → Heizbetrieb, Pumpe an; aus erst ab 1 K darüber (Hysterese). Im Sommer, bei Betriebsart „Aus“ und bei „Innen zu warm“ mit Raum-Soll `tr_frost` (8 °C), also praktisch nur Pumpe.
 - Fühlerfehler: Ausreißer (Sprung > `sprung`, 10 K) werden verworfen, außer die nächste Messung bestätigt den neuen Wert (echter schneller Anstieg, z. B. Mischer öffnet nach der Bodenmessung; 85,0 °C zählt nie als Bestätigung), spätestens der 5. Sprung in Folge gilt. Ungültige Werte verworfen (ungültig: kein Wert, unter −40 °C, über `max` aus `SENS` – Innen/Außen 50 °C, sonst 120 °C; fängt den DS18B20-Einschaltwert 85 °C ab), letzter gültiger Wert; Defekt-Meldung nach 5 Fehlern in Folge. Ohne Innenfühler keine Raumkorrektur, ohne Außenfühler `ta_ers`, ohne Vorlauffühler keine Mischerregelung (Pumpe an, Heartbeat).
 - Re-Referenz alle 24 h (zufahren, zurück auf alte Position); an Endlagen max. 3 Schritte Auf-/Zudrücken.
 - Heartbeat an B spätestens alle `hb_s` (5 min); B fährt nach 30 min ohne gültige Sequenz ZU und bleibt dort, bis wieder gültige Impulse kommen.
@@ -200,7 +200,7 @@ Key `wg_sim` überschreibt einzelne Fühler, z. B. `{"aus":25}` (Sommerbetrieb),
 
 **Boost (Aufheizen):** Fehlen dem Boden mehr als `b_ein` (3 K) und ist Innen unter Raum-Soll, heizt A mit VL-Soll = Boden-Soll + `b_ue` (12 K) ohne Rampe. Ergibt das `zl_ann` (40 °C) oder mehr, fährt A den Mischer ganz auf („Boost voll“). Bei mildem Wetter wird der Boost so von selbst sanfter.
 - Ende, wenn das Defizit unter `b_aus` (1,5 K) fällt oder Innen den Raum-Soll erreicht.
-- Nach dem Ende per Defizit folgt eine **Bodenmessung**: Mischer zu (RESET), Pumpe läuft `mess_s` (900 s) weiter, danach VL ≈ RL = mittlere Bodentemperatur. Fehlen noch mehr als `b_aus`, geht der Boost mindestens `b_nach` (30 min) weiter.
+- Nach dem Ende per Defizit folgt eine **Bodenmessung**: Mischer zu (RESET), Pumpe läuft `mess_s` (900 s) weiter, danach VL ≈ RL = mittlere Bodentemperatur. Fehlen noch mehr als `b_aus`, geht der Boost mindestens `b_nach` (30 min) weiter. Danach fährt A den Mischer in einem Zug zurück: bei weiterem Boost auf die alte Stellung, sonst auf `fein_min` (unter ~50 % wirkt der Mischer kaum, das PI-Auffahren dauerte sonst ~20 min).
 - Lernen: Im Boost liegt der RL über dem Boden. Aus jeder Messung nach dem Boost bestimmt A den Anteil a in RL = Boden + a × (VL − Boden) und rechnet ihn beim nächsten Boost heraus (Log „Boost-Korrektur gelernt“, gilt bis zum Script-Neustart).
 
 **Ruhephase (Innen zu warm):** Pumpe aus, Mischer zu. Alle `mess_min` (60 min) eine Bodenmessung (Pumpe `mess_s` an, Mischer bleibt zu). Ist der Boden mehr als `b_ein` unter Soll und Innen nur noch unter Raum-Soll + `ti_aus`, schaltet A die Heizung vorzeitig wieder ein (Log „Boden … ausgekühlt“).

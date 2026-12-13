@@ -697,7 +697,7 @@ function boostAus(warum) {
   if (warum !== "") log("Boost Ende: " + warum);
 }
 function messStart(grund, schliessen) {
-  mess = { grund: grund, zu: !schliessen, ab: 0 };
+  mess = { grund: grund, zu: !schliessen, ab: 0, posVor: pos };
   log("Bodenmessung (" + grund + "): Mischer zu, Pumpe an, " + CFG.mess_s + " s");
 }
 function messTick(t, vl, rl, tr, ti, trNorm) {
@@ -705,7 +705,7 @@ function messTick(t, vl, rl, tr, ti, trNorm) {
   if (mess.ab === 0) { if (!txBusy && Q.length === 0 && pumpOn) mess.ab = t; return; }
   if (t - mess.ab < CFG.mess_s) return;
   var w = (vl !== null && rl !== null) ? (vl + rl) / 2 : rl;
-  var grund = mess.grund;
+  var grund = mess.grund, posVor = mess.posVor;
   mess = null;
   if (w === null) { log("Bodenmessung ohne Messwert"); return; }
   bodenMess = w; bodenMessT = t;
@@ -720,6 +720,14 @@ function messTick(t, vl, rl, tr, ti, trNorm) {
   if (grund === "Boost-Ende" &&bodenSoll - w > CFG.b_aus && (ti === null || ti < tr)) {
     boost = true; boostMin = t + CFG.b_nach * 60;
     log("Boden noch " + r1(bodenSoll - w) + " K unter Soll -> Boost weiter (mind. " + CFG.b_nach + " min)");
+  }
+  // Nach der Messung nicht per PI durch den unwirksamen Bereich kriechen (kostet ~20 min):
+  // Boost weiter -> alte Stellung, sonst Beginn des Feinbereichs
+  if (grund === "Boost-Ende" && heizen && posVor > CFG.fein_min) {
+    var zielPos = boost ? posVor : CFG.fein_min, nP = Math.round(zielPos / 100 * CFG.lauf_s / 10), k;
+    integ = 0;
+    log("Mischer zurueck auf ca. " + Math.round(zielPos) + " % (" + nP + "x 10 s)");
+    for (k = 0; k < nP; k++) enqueue("AUF_G");
   }
   if (grund === "Ruhephase" && innenWarm && bodenSoll - w > CFG.b_ein && ti !== null && ti < trNorm + CFG.ti_aus) {
     innenWarm = false;
@@ -779,7 +787,9 @@ function regeln(dt) {
 
   // Betriebsart (Bedienwerte aus virtuellen Komponenten)
   leseVK();
-  var frost = (taM !== null && taM < CFG.frost_a) || (ti !== null && ti < CFG.frost_i);
+  // Frostschutz mit 1 K Hysterese (sonst Ein/Aus im Minutentakt, wenn Aussen um frost_a pendelt)
+  var fh = frostAktiv ? 1 : 0;
+  var frost = (taM !== null && taM < CFG.frost_a + fh) || (ti !== null && ti < CFG.frost_i + fh);
   frostAktiv = frost;
   if (!sommer && ta > CFG.heizgr) { sommer = true; log("Heizgrenze ueberschritten (Aussen " + r1(ta) + " C) -> Sommerbetrieb"); }
   else if (sommer && ta < CFG.heizgr - CFG.heizgr_hy) { sommer = false; log("Heizgrenze unterschritten (Aussen " + r1(ta) + " C) -> Heizbetrieb"); }
@@ -798,11 +808,11 @@ function regeln(dt) {
   var ruheTxt = aus ? "Betriebsart Aus" : (sommer ? "Sommerbetrieb" : "Innen zu warm");
   var warHeizen = heizen;
   heizen = (!sommer && !aus && !innenWarm) || frost;
-  if (frost && (sommer || aus) && warHeizen !== heizen) log("FROSTSCHUTZ aktiv (Aussen " + r1(taM) + " C, Innen " + r1(ti) + " C)");
+  if (frost && (sommer || aus || innenWarm) && warHeizen !== heizen) log("FROSTSCHUTZ aktiv (Aussen " + r1(taM) + " C, Innen " + r1(ti) + " C)");
 
   // Heizkurve + Raumkorrektur
-  // Heizen nur wegen Frostschutz (Aus bzw. Sommer): niedriger Raum-Soll
-  var nurFrost = frost && (sommer || aus);
+  // Heizen nur wegen Frostschutz (Aus, Sommer oder Innen zu warm): niedriger Raum-Soll
+  var nurFrost = frost && (sommer || aus || innenWarm);
   var tr = nurFrost ? CFG.tr_frost : trNorm;
   if (nurFrost) raumTxt = "Frostschutz";
   trAkt = tr;
