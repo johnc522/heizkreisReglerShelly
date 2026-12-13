@@ -163,7 +163,7 @@ Setzen per Hilfsscript (`Shelly.call("KVS.Set", …)`) oder im Browser per RPC: 
 - Änderungen wirken nach max. 30 s, ohne Neustart; das Log zeigt „Bedienung: … -> …“.
 - Fehlt eine Komponente oder ist der Wert ungültig (z. B. „25:99“), gilt der Wert aus `wg_cfg` bzw. der Standard; Log: „Bedienung …: Wert … ungueltig“. Die Heizung läuft also auch ohne Komponenten.
 - Komfort/Absenkung nach Zeit funktionieren nur mit Uhrzeit (WLAN/NTP); ohne Uhrzeit gilt `tr_std` (16 °C) – außer bei „Komfort/Absenkung dauernd“.
-- „Aus“: Pumpe aus, Mischer zu, Pumpenkick bleibt aktiv. Frostschutz (Außen < 2 °C oder Innen < 5 °C) heizt dann mit Raum-Soll `tr_frost` (8 °C).
+- „Aus“: Pumpe aus, Mischer zu, Pumpenkick bleibt aktiv. Frostschutz siehe unten.
 - IDs und Zuordnung stehen im Block `VK` von `master_A.js`. Falls `setup_virtual.js` Fehler meldet (Firmware-abhängig), Komponenten von Hand in der Web-UI mit genau diesen Typen und IDs anlegen; bei der Betriebsart die Optionen exakt `auto`, `komfort`, `absenkung`, `aus` nennen.
 
 ## Tischtest: Fühlerwerte simulieren (KVS `wg_sim`)
@@ -177,7 +177,11 @@ Key `wg_sim` überschreibt einzelne Fühler, z. B. `{"aus":25}` (Sommerbetrieb),
 - Heizkurve: VL-Soll = Raum-Soll + Steilheit × (Raum-Soll − Außen) + Offset + k_raum × (Raum-Soll − Innen), begrenzt 20…55 °C.
 - Komfort/Absenkung nach Uhrzeit bzw. nach Betriebsart (virtuelle Komponenten); ohne Uhrzeit (kein NTP) Raum-Soll `tr_std`.
 - Sommer (Außen > `heizgr` 14 °C, Hysterese 1 K): Pumpe aus, Mischer zu, Pumpenkick 60 s nach 168 h.
-- Frostschutz: Außen < 2 °C oder Innen < 5 °C → Heizbetrieb, Pumpe an; aus erst ab 1 K darüber (Hysterese). Im Sommer, bei Betriebsart „Aus“ und bei „Innen zu warm“ mit Raum-Soll `tr_frost` (8 °C), also praktisch nur Pumpe.
+- Frostschutz wirkt nur, wenn die Pumpe sonst steht (Sommer, Betriebsart „Aus“, Innen zu warm); im Heizbetrieb läuft sie ohnehin.
+  - Innen < `frost_i` (5 °C): sofort heizen mit Raum-Soll `tr_frost` (8 °C).
+  - Außen < `frost_a` (2 °C): nur **Kontrolle**. Alle `frost_takt` (60 min) läuft die Pumpe `frost_lauf` (300 s) bei geschlossenem Mischer, jeder andere Pumpenlauf (z. B. Bodenmessung im Bodenmodus) zählt mit. Danach ist das Wasser = kälterer Wert von VL/RL. Unter `frost_w` (5 °C) heizt A mit `tr_frost`, bis das Wasser über `frost_w_aus` (8 °C) liegt; sonst Pumpe wieder aus (Log „Frostkontrolle: Wasser … ok“).
+  - Ohne VL- und RL-Fühler: heizen, solange Außen zu kalt.
+  - Außen- und Innengrenze je mit 1 K Hysterese.
 - Fühlerfehler: Ausreißer (Sprung > `sprung`, 10 K) werden verworfen, außer die nächste Messung bestätigt den neuen Wert (echter schneller Anstieg, z. B. Mischer öffnet nach der Bodenmessung; 85,0 °C zählt nie als Bestätigung), spätestens der 5. Sprung in Folge gilt. Ungültige Werte verworfen (ungültig: kein Wert, unter −40 °C, über `max` aus `SENS` – Innen/Außen 50 °C, sonst 120 °C; fängt den DS18B20-Einschaltwert 85 °C ab), letzter gültiger Wert; Defekt-Meldung nach 5 Fehlern in Folge. Ohne Innenfühler keine Raumkorrektur, ohne Außenfühler `ta_ers`, ohne Vorlauffühler keine Mischerregelung (Pumpe an, Heartbeat).
 - Re-Referenz alle 24 h (zufahren, zurück auf alte Position); an Endlagen max. 3 Schritte Auf-/Zudrücken.
 - Heartbeat an B spätestens alle `hb_s` (5 min); B fährt nach 30 min ohne gültige Sequenz ZU und bleibt dort, bis wieder gültige Impulse kommen.

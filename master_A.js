@@ -70,9 +70,13 @@ var DEF = {
   ta_ers: 5,        // Ersatz-Aussentemperatur bei Fuehlerausfall [C]
   heizgr: 14,       // Heizgrenze: Aussen darueber -> Sommerbetrieb [C]
   heizgr_hy: 1,     // Hysterese Heizgrenze [K]
-  frost_a: 2,       // Frostschutz: Aussen darunter -> Pumpe an [C]
-  frost_i: 5,       // Frostschutz: Wintergarten darunter -> Pumpe an [C]
-  tr_frost: 8,      // Raum-Soll bei Frostschutz (Betriebsart Aus bzw. Sommer) [C]
+  frost_a: 2,       // Frostschutz: Aussen darunter -> Kontrolllaeufe, wenn die Pumpe sonst steht [C]
+  frost_i: 5,       // Frostschutz: Wintergarten darunter -> sofort heizen [C]
+  frost_takt: 60,   // Kontrolllauf alle ... min (jeder Pumpenlauf, z.B. Bodenmessung, zaehlt mit)
+  frost_lauf: 300,  // Kontrolllauf-Dauer [s]: danach steht Wasser aus dem Boden an VL/RL
+  frost_w: 5,       // Wasser (kaelterer von VL/RL) darunter -> Frostschutz heizt [C]
+  frost_w_aus: 8,   // ... bis das Wasser wieder darueber liegt [C]
+  tr_frost: 8,      // Raum-Soll bei Frostschutz (Sommer, Aus, Innen zu warm) [C]
   tr_max: 22,       // hoechster zulaessiger Raum-Soll (Bedienung/wg_cfg), darueber ignoriert [C]
   ti_aus: 2,        // Innen-Abschaltung: Innen ueber Raum-Soll + ti_aus -> Heizung aus [K] (klein: Fussboden ist traege)
   ti_ein: 1,        // ... wieder ein, wenn Innen unter Raum-Soll + ti_ein [K]
@@ -188,7 +192,8 @@ var endlTxt = "";
 var V = {};               // wirksame Bedienwerte (virtuelle Komponente oder wg_cfg)
 var vkWarn = {};          // bereits gemeldete ungueltige Bedienwerte
 var ANZ = {};             // zuletzt geschriebene Anzeigewerte
-var frostAktiv = false;
+var frostAktiv = false;    // Frostschutz heizt (Pumpe an, Raum-Soll tr_frost)
+var kaltAktiv = false, innenFrost = false, frostKontr = 0;
 var trAkt = null;         // aktueller Raum-Soll (fuer Status)
 var kurveVL = null;       // VL aus der Heizkurve (vor Bodenkorrektur)
 var bodenIst = null, bodenSoll = null;   // Bodenmodus (nur wenn aktiv)
@@ -777,6 +782,40 @@ function bodenRegeln(t, dt, tr, ta, ti, vl) {
 }
 
 // ---------------------------------------------------------------------
+// Frostschutz, nur wenn die Pumpe sonst steht (Sommer, Aus, Innen zu warm):
+//  - Innen unter frost_i: sofort heizen (Raum-Soll tr_frost)
+//  - Aussen unter frost_a: nur Kontrolle. Alle frost_takt min Pumpe frost_lauf s an
+//    (jeder Pumpenlauf zaehlt, z.B. Bodenmessung), dann Wasser = kaelterer von VL/RL.
+//    Unter frost_w -> heizen, bis das Wasser wieder ueber frost_w_aus liegt.
+//  - Ohne VL/RL-Fuehler: heizen, solange Aussen zu kalt (wie frueher)
+// ---------------------------------------------------------------------
+function frostRegeln(t, heizenN, vl, rl, ti, taM) {
+  if (heizenN) { frostAktiv = false; frostKontr = 0; return; }   // normaler Heizbetrieb: Pumpe laeuft ohnehin
+  var w = (vl === null) ? rl : ((rl === null || vl < rl) ? vl : rl);
+  var gelaufen = pumpOn && pumpAn > 0 && t - pumpAn >= CFG.frost_lauf;
+  var war = frostAktiv;
+  if (innenFrost) frostAktiv = true;
+  else if (w === null) frostAktiv = kaltAktiv;
+  else if (frostAktiv) { if (gelaufen && w >= CFG.frost_w_aus) frostAktiv = false; }
+  else if (gelaufen && w < CFG.frost_w) frostAktiv = true;
+  if (frostAktiv !== war) {
+    if (frostAktiv) log("FROSTSCHUTZ: " + (innenFrost ? "Innen " + r1(ti) + " C < " + CFG.frost_i : (w === null ? "Aussen " + r1(taM) + " C, ohne VL/RL" : "Wasser " + r1(w) + " C < " + CFG.frost_w)) + " C -> heizen");
+    else log("Frostschutz beendet" + (w !== null ? " (Wasser " + r1(w) + " C)" : ""));
+  }
+  // Kontrolllauf beenden; Start erst nach dem Start einer Bodenmessung (frostKontrolle)
+  if (frostAktiv || !kaltAktiv || w === null) { frostKontr = 0; return; }
+  if (frostKontr > 0 && t - frostKontr >= CFG.frost_lauf) { frostKontr = 0; log("Frostkontrolle: Wasser " + r1(w) + " C ok"); }
+}
+function frostKontrolle(t, heizenN, vl, rl, taM) {
+  if (heizenN || frostAktiv || !kaltAktiv || (vl === null && rl === null) || frostKontr > 0) return;
+  if (!pumpOn && mess === null && modus === "RUN" && zuGefahren && !txBusy && Q.length === 0 &&
+      t - lastPumpRun >= CFG.frost_takt * 60) {
+    frostKontr = t;
+    log("Frostkontrolle (Aussen " + r1(taM) + " C): Pumpe " + CFG.frost_lauf + " s");
+  }
+}
+
+// ---------------------------------------------------------------------
 // Regelung (alle CFG.int_s Sekunden)
 // ---------------------------------------------------------------------
 function regeln(dt) {
@@ -787,10 +826,9 @@ function regeln(dt) {
 
   // Betriebsart (Bedienwerte aus virtuellen Komponenten)
   leseVK();
-  // Frostschutz mit 1 K Hysterese (sonst Ein/Aus im Minutentakt, wenn Aussen um frost_a pendelt)
-  var fh = frostAktiv ? 1 : 0;
-  var frost = (taM !== null && taM < CFG.frost_a + fh) || (ti !== null && ti < CFG.frost_i + fh);
-  frostAktiv = frost;
+  // Frostgefahr (je 1 K Hysterese, sonst Ein/Aus im Minutentakt, wenn der Wert um die Grenze pendelt)
+  kaltAktiv = taM !== null && taM < CFG.frost_a + (kaltAktiv ? 1 : 0);
+  innenFrost = ti !== null && ti < CFG.frost_i + (innenFrost ? 1 : 0);
   if (!sommer && ta > CFG.heizgr) { sommer = true; log("Heizgrenze ueberschritten (Aussen " + r1(ta) + " C) -> Sommerbetrieb"); }
   else if (sommer && ta < CFG.heizgr - CFG.heizgr_hy) { sommer = false; log("Heizgrenze unterschritten (Aussen " + r1(ta) + " C) -> Heizbetrieb"); }
   var aus = (V.betrieb === "aus");
@@ -806,13 +844,14 @@ function regeln(dt) {
     log("Innen " + r1(ti) + " C < Raum-Soll " + r1(trNorm) + " + " + CFG.ti_ein + " K -> Heizung wieder ein");
   }
   var ruheTxt = aus ? "Betriebsart Aus" : (sommer ? "Sommerbetrieb" : "Innen zu warm");
-  var warHeizen = heizen;
-  heizen = (!sommer && !aus && !innenWarm) || frost;
-  if (frost && (sommer || aus || innenWarm) && warHeizen !== heizen) log("FROSTSCHUTZ aktiv (Aussen " + r1(taM) + " C, Innen " + r1(ti) + " C)");
+  var heizenN = !sommer && !aus && !innenWarm;
+  frostRegeln(t, heizenN, vl, rl, ti, taM);
+  heizen = heizenN || frostAktiv;
 
   // Heizkurve + Raumkorrektur
   // Heizen nur wegen Frostschutz (Aus, Sommer oder Innen zu warm): niedriger Raum-Soll
-  var nurFrost = frost && (sommer || aus || innenWarm);
+  var nurFrost = frostAktiv && !heizenN;
+  var frost = nurFrost;
   var tr = nurFrost ? CFG.tr_frost : trNorm;
   if (nurFrost) raumTxt = "Frostschutz";
   trAkt = tr;
@@ -835,6 +874,7 @@ function regeln(dt) {
   if (mess !== null && !pause && (mess.grund === "Ruhephase" || !heizen)) { mess = null; log("Bodenmessung abgebrochen"); }
   if (bAktiv && pause && mess === null && modus === "RUN" && zuGefahren && !txBusy && Q.length === 0 &&
       t - lastPumpRun >= CFG.mess_min * 60) messStart("Ruhephase", false);
+  frostKontrolle(t, heizenN, vl, rl, taM);   // nach der Bodenmessung: die zaehlt als Kontrolllauf
 
   // Pumpe
   if (modus === "REF") setPump(true, "Referenzfahrt");
@@ -846,6 +886,7 @@ function regeln(dt) {
       log("Pumpenkick " + CFG.kick_s + " s");
     }
     if (mess !== null) setPump(true, "Bodenmessung");
+    else if (frostKontr > 0) setPump(true, "Frostkontrolle");
     else if (kickBis > 0 && t < kickBis) setPump(true, "Pumpenkick");
     else { kickBis = 0; setPump(false, ruheTxt); }
   }

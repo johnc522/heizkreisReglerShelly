@@ -345,6 +345,10 @@ function setup() {
   if (SZ === "bk_boden") { bodenInit(19, 13, 1, 240); A.kvs.wg_cfg = '{"steil":1.2,"boden":1}'; }
   if (SZ === "bk_kurve_tot") { bodenInit(19, 13, 1, 240); BM.tot = 0.35; A.kvs.wg_cfg = '{"steil":1.2}'; }
   if (SZ === "bk_boden_tot") { bodenInit(19, 13, 1, 240); BM.tot = 0.35; A.kvs.wg_cfg = '{"steil":1.2,"boden":1}'; }
+  // Frostschutz: Betriebsart Aus bei -10 C (Raum kuehlt aus) bzw. Innen zu warm bei 1 C (nur Kontrolle)
+  if (SZ === "frost_aus") { bodenInit(9, 8, -10, 600); A.vc = { "enum:200": "aus" }; }
+  if (SZ === "frost_warm") { bodenInit(26, 19, -3, 1320); A.kvs.wg_cfg = '{"boden":1}'; }
+  if (SZ === "frost_warm_k") { bodenInit(26, 19, -3, 1320); A.kvs.wg_cfg = '{"steil":1.2}'; }
   if (process.env.WG_CFG) A.kvs.wg_cfg = process.env.WG_CFG;
   if (process.env.SONNE) { at(parseFloat(process.env.SONNE) * 3600e3, function () { BM.sonne = 1500; console.log("[SIM] Sonne 1500 W"); });
                            at((parseFloat(process.env.SONNE) + 4) * 3600e3, function () { BM.sonne = 0; console.log("[SIM] Sonne weg"); }); }
