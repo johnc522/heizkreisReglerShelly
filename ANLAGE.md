@@ -6,17 +6,20 @@ Stand: 12/2026.
 
 ## Hydraulik
 
-- **Versorgung:** großer Speicher mit **mechanischer 40-°C-Begrenzung**. Der Zulauf ist damit praktisch immer ca. 40 °C, sobald der Mischer öffnet und die Zulaufleitung gefüllt ist.
+- **Versorgung:** großer Schichtspeicher (oben immer ≥ 60 °C, im Winter unten ca. 25–30 °C = Rücklauf Haus-FBH und Wintergarten). Abgang zum Heizkreis auf ca. 55 % der Höhe, danach ein **thermostatisches Mischventil** als Begrenzer, das Wasser von ganz unten beimischt. Es stand bis 12.12.2026 auf **47 °C** (VL bis 47 °C im Log), seitdem auf **42 °C**. Bei kleinem Volumenstrom (11 W) regelt es träge: kurz nach weitem Öffnen des Mischers kamen am 14.12.2026 noch 46 °C durch.
 - **Zulaufleitung:** ca. **5 m Kupfer 22 mm** (ca. 1,6 l). Nach einer längeren Pause kühlt sie ab und braucht kurz zum Aufwärmen, das dauert aber Sekunden, nicht Minuten.
 - **Zulauf-Fühler:** wird **nicht angeschlossen**, er bringt wegen des konstanten Zulaufs keinen Nutzen. `SENS.zl` bleibt `aktiv: false`, A rechnet mit `zl_ann` (40 °C). Auswertungen und Empfehlungen, die einen ZL-Fühler voraussetzen (z. B. `endl_tol` aus VL/ZL), entfallen.
 - **Weg Mischer → VL-Fühler:** ca. 1 m. Die Transportzeit ist vernachlässigbar.
+- **Mischer-Kennlinie bei 11 W** (Logs 11.12.2026, Positionsschätzung): unter ca. 50 % kaum Wirkung, zwischen ca. 50 und 72 % steigt der VL von ca. 21 auf 40 °C (ca. 1 K je 1 %). Die volle Wirkung einer Verstellung kommt erst nach 10–20 min. Daher Feinbereich `fein_min`…`fein_max` und Totzeit-Sperre im Code.
+- **Umbau 17.12.2026 ca. 22:00:** Vorlauf und Rücklauf am Heizkreis waren bis dahin **vertauscht** angeschlossen und sind jetzt richtig. Siehe „Fühlermontage“ und den Abschnitt „Umbau 17.12.2026“.
 
 ## Fühlermontage
 
-- **VL-Fühler:** Anlegefühler auf **Verbundrohr** 28 mm (Kunststoff/Alu), leitet die Wärme schlecht. Aus den Logs vom 08./09.12.2026 geschätzte Zeitkonstante **τ ≈ 1,5 min**. Das ist der Hauptbeitrag zur Verzögerung bei Stellbefehlen in gleicher Richtung.
+- **VL-Fühler:** seit 17.12.2026 Anlegefühler auf einem **Kupferrohrstück** im Vorlauf. Vorher auf **Verbundrohr** 28 mm (Kunststoff/Alu), das die Wärme schlecht leitet; daraus geschätzte Zeitkonstante **τ ≈ 1,5 min** (Logs 08./09.12.2026), der Hauptbeitrag zur Verzögerung bei Stellbefehlen in gleicher Richtung. Die neue Zeitkonstante ist noch nicht gemessen.
 - Nach einem **Richtungswechsel** des Mischers blieb der VL dagegen 5–6 min flach. Das erklärt der Fühler nicht; vermutet wird Umkehrspiel im Mischerantrieb oder eine flache Zone der Kennlinie (noch nicht durch einen Test bestätigt).
 - **RL-Fühler:** Anlegefühler auf **Kupfer**, ca. 30 cm vor dem Mischer. Messrauschen ca. 0,15 K (10-min-Mittel glatt), der Wert ist verlässlich.
-- Mögliche Verbesserung am VL-Fühler: Wärmeleitpaste, festes Spannband, Dämmung über dem Fühler; besser auf einem Metallteil (Mischerausgang, Messing-Fitting) oder in einer Tauchhülse. Dann ist ein kürzeres `int_s` möglich.
+- Weitere Verbesserung am VL-Fühler möglich: Wärmeleitpaste, festes Spannband, Dämmung über dem Fühler, oder eine Tauchhülse. Mit schnellerem Fühler ist ein kürzeres `int_s` möglich (erst nach Auswertung).
+- **Zuordnung** (per 1-Wire-Adresse in `SENS`, nach dem Umbau unverändert): VL `…:58` = temperature:104, RL `…:245` = temperature:103, Innen `…:2` = temperature:101, Außen NTC an voltmeter:100. Momentaufnahme 18.12.2026 18:34 (Pumpe 10,8 W, Heizbetrieb): VL 22,6 °C, RL 21,8 °C, Innen 16,3 °C – VL > RL, plausibel.
 
 ## Pumpe
 
@@ -36,3 +39,9 @@ Stand: 12/2026.
 - **`steil`:** im Betrieb per `wg_cfg` auf **1,0** gesetzt (Code-Standard in `DEF` ist 0,5). Anfang 12/2026 probeweise auf 0,9 gesenkt, inzwischen wieder 1,0. Die Logs vom 08./09.12.2026 liefen noch mit 0,9.
 - **Raumtemperatur:** Dass der Raum Anfang 12/2026 die 16 °C nicht erreicht hat, lag an `steil` 0,9 und der kleinen Pumpenleistung (11 W), nicht an fehlender Leistung des Speichers.
 - Laut Auswertung der Logs vom 08./09.12.2026: `int_s` 60 ist für den trägen VL-Fühler zu kurz (Pendeln), empfohlen ca. 180 s; nach besserer Fühlermontage ca. 120 s.
+
+## Umbau 17.12.2026
+
+- Ca. 22:00: Vorlauf und Rücklauf des Heizkreises richtig angeschlossen (vorher vertauscht), VL-Anlegefühler auf ein Kupferrohrstück im Vorlauf gesetzt. Shelly A dabei neu gestartet (Uptime am 18.12. 18:34 ca. 20,4 h), Script `9e37c62` läuft (Code auf dem Gerät identisch mit `upload/master_A.js`).
+- **Noch keine Messwerte vorher/nachher:** Der UDP-Logger lief vom 15.12.2026 ca. 11:00 bis mindestens 18.12. nicht (letzte Datei `udp_2026-12-15.txt`). Offen: neue Zeitkonstante des VL-Fühlers, Totzeit nach Stellbefehlen, Spreizung bei 11 W, ab welcher Mischerstellung der VL reagiert, ob der RL weiter als Bodenwert taugt.
+- Script-Speicher 18.12.2026 18:34: `mem_used` 17388, `mem_free` 7812, **`mem_peak` 25200 = gesamter Speicher** (Spitze hat den Speicher schon einmal voll ausgeschöpft).
