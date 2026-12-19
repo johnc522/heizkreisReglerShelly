@@ -121,7 +121,7 @@ var DEF = {
   ki_r: 0.5,        // Raumkorrektur I-Anteil [K Boden je K Raum und Stunde] (nur bei Boden nahe Soll)
   ri_max: 3,        // Begrenzung Raumkorrektur I-Anteil [K]
   rl_min: 10,       // RL gilt erst ... min nach Pumpenstart als Bodenwert (stehendes Wasser)
-  p_boden: 20,      // Pumpenleistung darueber -> Bodenmodus aus, VL-Heizkurve [W] (grosse Stufe: RL ~ VL)
+  p_boden: 20,      // Pumpenleistung darueber -> Bodenmodus aus, VL-Heizkurve [W] (grosse Stufe: Ueberstroemventil offen, RL ~ VL)
   b_ein: 3,         // Boost ein: Boden-Soll - Boden-Ist ueber ... [K] (und Innen unter Raum-Soll)
   b_aus: 1.5,       // Boost aus: Boden-Soll - Boden-Ist unter ... [K] -> Bodenmessung
   b_ue: 12,         // Boost-VL = Boden-Soll + b_ue; ab zl_ann -> Mischer ganz auf [K]

@@ -25,8 +25,10 @@ Stand: 12/2026.
 
 - Früher eine Pumpe mit ca. **70 W**. Ersetzt durch die Hocheffizienzpumpe **HST EP 25-60**, feste Stufen **11 W**, ca. 12 W, **29 W** und ca. **40 W** (nichts dazwischen).
 - Seit dem Wechsel ist der Volumenstrom kleiner: größere Spreizung (tags 8–11 K beobachtet) und weniger Wärmeleistung.
-- Messung 10.12.2026: 29 W ergibt ca. 4–5-fachen Volumenstrom, Spreizung nur 1,4–1,9 K, ca. 25 % mehr Wärme bei gleichem VL und ruhigere Regelung. 11 W: Spreizung 5–9 K, der RL zeigt die Bodentemperatur (am Schleifenende) und reagiert auf einen VL-Sprung erst nach ca. 12–15 min, danach ca. 1,2 K/h.
-- Für den **Bodenmodus** (`boden` 1) die Pumpe auf **11 W** lassen; bei über `p_boden` (20 W) regelt A automatisch nach der VL-Heizkurve.
+- **Überströmventil:** Direkt hinter der Pumpe sitzt ein mechanischer Differenzdruck-Begrenzer (Überströmventil). Bei **29 W öffnet er**, und warmes Wasser fließt direkt in den Rücklauf, am Boden vorbei.
+- Messung 10.12.2026 mit 29 W: Spreizung nur 1,4–1,9 K, scheinbar 4–5-facher Volumenstrom und ca. 25 % mehr Wärme. **Diese Messung ist ungültig** (vom Betreiber nachträglich festgestellt): Die kleine Spreizung kam vom Kurzschluss über das Überströmventil, nicht von mehr Durchfluss durch den Boden. Der RL-Fühler zeigt bei offenem Überströmventil nicht die Bodentemperatur. Ob eine höhere Stufe mehr Wärme in den Boden bringt, ist damit offen; dafür müsste der Öffnungsdruck des Ventils höher eingestellt werden (falls einstellbar).
+- 11 W: Spreizung 5–9 K (seit dem Umbau 17.12. ca. 12 K), der RL zeigt die Bodentemperatur (am Schleifenende) und reagiert auf einen VL-Sprung erst nach ca. 12–15 min, danach ca. 1,2 K/h.
+- Für den **Bodenmodus** (`boden` 1) die Pumpe auf **11 W** lassen; bei über `p_boden` (20 W) regelt A automatisch nach der VL-Heizkurve. Bei 11 W ist das Überströmventil zu: Der RL stimmte am 19.12. mit der Bodenmessung überein (22,8 / 22,9 °C).
 
 ## Boden
 

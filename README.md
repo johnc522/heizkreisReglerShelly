@@ -30,7 +30,7 @@ Fühler (DS18B20, NTC)
 
 **Warum zwei Shellys?** Gebraucht werden drei Ausgänge: Pumpe sowie AUF und ZU für den Mischermotor. Ein 2PM hat nur zwei. A und B bilden daher zusammen **ein Gerät** (gemeinsame Dose, kurze Verbindung) und sind nur aufgeteilt, weil es keinen passenden Shelly mit drei Ausgängen gibt.
 
-Hardware: 2× Shelly 2PM Gen3 (A im Switch-Modus mit Shelly Plus Add-on, B im Cover-Modus) in einer Verteilerdose 180 × 90 mm, Pumpe HST EP 25-60 (ca. 11 W, bis ca. 30 W einstellbar), ESBE-Mischermotor. Versorgung aus einem großen Speicher mit mechanischer 40-°C-Begrenzung; ein Zulauf-Fühler wird deshalb nicht verwendet. Verdrahtung, Fühler-Einbauorte und Schaltskizze stehen in der [ausführlichen Doku](wintergarten_heizung_README.md#verdrahtung), die Einrichtung des Log-PCs unter [UDP-Log-PC einrichten](wintergarten_heizung_README.md#udp-log-pc-einrichten-windows). Hydraulik, Fühlermontage und Betriebserfahrungen dieser konkreten Anlage stehen in [`ANLAGE.md`](ANLAGE.md).
+Hardware: 2× Shelly 2PM Gen3 (A im Switch-Modus mit Shelly Plus Add-on, B im Cover-Modus) in einer Verteilerdose 180 × 90 mm, Pumpe HST EP 25-60 (betrieben mit ca. 11 W; ab der 29-W-Stufe öffnet das Überströmventil hinter der Pumpe), ESBE-Mischermotor. Versorgung aus einem großen Speicher mit mechanischer 40-°C-Begrenzung; ein Zulauf-Fühler wird deshalb nicht verwendet. Verdrahtung, Fühler-Einbauorte und Schaltskizze stehen in der [ausführlichen Doku](wintergarten_heizung_README.md#verdrahtung), die Einrichtung des Log-PCs unter [UDP-Log-PC einrichten](wintergarten_heizung_README.md#udp-log-pc-einrichten-windows). Hydraulik, Fühlermontage und Betriebserfahrungen dieser konkreten Anlage stehen in [`ANLAGE.md`](ANLAGE.md).
 
 ## Funktionen
 

@@ -17,7 +17,7 @@ Uhrzeit: Die Shellys holen die Uhrzeit per NTP und behalten sie, solange sie Str
 
 ## Anlage
 - **Heizkreis:** Fußbodenheizung im Wintergarten, gemischt über einen Mischer mit **ESBE-Stellmotor** (3-Punkt AUF/ZU, Laufzeit ZU→AUF ca. 120 s = `lauf_s`). Versorgung aus einem Speicher mit Temperaturbegrenzer (max. ca. 40 °C Zulauf), daher `vl_max` 38 °C.
-- **Pumpe:** Hocheffizienz-Heizungspumpe **HST EP 25-60**, betrieben mit ca. 11 W, geschaltet von Shelly A (switch:1). Leistung bei Bedarf bis ca. 30 W einstellbar (siehe [`ANLAGE.md`](ANLAGE.md)).
+- **Pumpe:** Hocheffizienz-Heizungspumpe **HST EP 25-60**, betrieben mit ca. 11 W, geschaltet von Shelly A (switch:1). Weitere Stufen bis ca. 40 W, aber ab der 29-W-Stufe öffnet das Überströmventil hinter der Pumpe und das Wasser fließt am Boden vorbei direkt in den Rücklauf (siehe [`ANLAGE.md`](ANLAGE.md)).
 - **Fühler:**
 
 | Rolle | Typ | Einbauort | Komponente |
@@ -34,7 +34,7 @@ Uhrzeit: Die Shellys holen die Uhrzeit per NTP und behalten sie, solange sie Str
 ### Hinweise aus dem Betrieb (allgemein)
 - **Anlegefühler auf Verbundrohr** (Kunststoff/Alu) messen träge; in dieser Anlage ca. τ 1,5 min am VL. Das Regelintervall `int_s` sollte etwa 2 τ betragen, sonst stellt der Regler nach, bevor die Wirkung sichtbar ist, und pendelt. Besser: Fühler auf Metall (Mischerausgang, Messing-Fitting, Kupferstück) mit Wärmeleitpaste und Dämmung, oder in einer Tauchhülse.
 - **Zulauf mit fester Temperatur** (z. B. Speicher mit mechanischer Begrenzung): Ein ZL-Fühler bringt dann wenig; `SENS.zl` mit `aktiv: false` lassen und `zl_ann` auf die Zulauftemperatur setzen.
-- **Pumpenstufe:** Bei einer Hocheffizienzpumpe auf kleiner Stufe ist der Volumenstrom gering, die Spreizung groß und die Wärmeleistung bei gleichem VL kleiner. Bei knapper Zulauftemperatur lieber eine höhere Stufe wählen.
+- **Pumpenstufe:** Bei einer Hocheffizienzpumpe auf kleiner Stufe ist der Volumenstrom gering und die Spreizung groß. Eine höhere Stufe bringt nur dann mehr Wärme in den Boden, wenn das Wasser auch durch den Boden fließt: Hat der Kreis ein **Überströmventil** (Differenzdruck-Begrenzer), kann es auf hoher Stufe öffnen und warmes Wasser direkt in den Rücklauf leiten. Dann sinkt die Spreizung, ohne dass der Boden mehr Wärme bekommt, und der RL-Fühler zeigt nicht mehr die Bodentemperatur. Vor einer Bewertung prüfen, ob das Ventil auf der gewählten Stufe zu bleibt.
 
 Angaben zur konkreten Anlage (Hydraulik, Fühlermontage, Pumpenwechsel, Parameterversuche) stehen in [`ANLAGE.md`](ANLAGE.md).
 
@@ -193,7 +193,7 @@ Key `wg_sim` überschreibt einzelne Fühler, z. B. `{"aus":25}` (Sommerbetrieb),
 `{"kennlinie":1}` in `wg_cfg` → A fährt den Mischer zu (RESET), öffnet dann in `kenn_n` (10) Stufen bis 100 % und misst je Stufe `kenn_s` (240 s). Jede Minute eine Zeile `KENNLINIE: K;Pos;Sekunden;VL;RL`, am Ende je Stufe `Pos -> VL RL Anteil` und eine Zeile `KENNLINIE-TAB: 0:0,10:0,...`. Anteil = (VL − RL)/(ZL − RL), ZL = `zl_ann` (40 °C), solange kein ZL-Fühler aktiv ist. Dauer ca. 50 min, Pumpe läuft. Danach regelt A normal weiter. **Key `kennlinie` danach aus `wg_cfg` entfernen** (sonst nach jedem Neustart erneut). Abbruch: `kennlinie` auf 0 setzen.
 
 ## Bodenmodus (bodengeführt)
-`{"boden":1}` in `wg_cfg` (Standard 0 = aus, dann reine VL-Heizkurve). Benötigt den RL-Fühler; fehlt er, gilt automatisch die VL-Kurve. Sinnvoll nur bei **kleiner Pumpenstufe** (große Spreizung): Dann zeigt der Rücklauf die Bodentemperatur. Liegt die gemessene Pumpenleistung über `p_boden` (20 W), setzt A den Bodenmodus aus und regelt nach der VL-Heizkurve (Log „Bodenmodus ausgesetzt“).
+`{"boden":1}` in `wg_cfg` (Standard 0 = aus, dann reine VL-Heizkurve). Benötigt den RL-Fühler; fehlt er, gilt automatisch die VL-Kurve. Sinnvoll nur bei **kleiner Pumpenstufe** (große Spreizung): Dann zeigt der Rücklauf die Bodentemperatur. Auf großer Stufe gilt das nicht mehr; in dieser Anlage öffnet dann das Überströmventil hinter der Pumpe, warmes Wasser fließt direkt in den Rücklauf und RL ≈ VL. Liegt die gemessene Pumpenleistung über `p_boden` (20 W), setzt A den Bodenmodus deshalb aus und regelt nach der VL-Heizkurve (Log „Bodenmodus ausgesetzt“).
 
 **Grundidee:** Im Beharrungszustand gleicht der Boden die Raumverluste aus: hA·(Boden − Ti) = UA·(Ti − Ta). Daraus folgt
 - **Boden-Soll** = Raum-Soll + `koeff` × (Raum-Soll − Aussen) + `k_raum` × (Raum-Soll − Innen) + I-Anteil
